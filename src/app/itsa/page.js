@@ -389,7 +389,7 @@ export default function ITSAPage() {
                     >
                         <motion.h2 variants={fadeInUp} className="section-title center">
                             <Users size={32} style={{ display: 'inline', marginRight: 12, verticalAlign: 'middle', color: 'var(--secondary)' }} />
-                            ITSA Committee 2025-26
+                            ITSA Committee 2026-27
                         </motion.h2>
                         <motion.p variants={fadeInUp} className="section-subtitle center">
                             Meet the passionate team driving ITSA forward this year.
