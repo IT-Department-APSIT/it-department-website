@@ -16,6 +16,16 @@ import {
 } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { getPublicSiteUrl } from '@/lib/certificates/constants';
+import {
+    ADMIN_TOKENS,
+    adminBackBtnStyle,
+    adminCardStyle,
+    adminDangerBtnStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 function CertificatesHubContent() {
     const [batches, setBatches] = useState([]);
@@ -73,7 +83,7 @@ function CertificatesHubContent() {
     });
 
     return (
-        <div style={{ padding: '2rem', maxWidth: '1150px', margin: '0 auto', color: '#fff' }}>
+        <div style={{ padding: '2rem', maxWidth: '1150px', margin: '0 auto', color: ADMIN_TOKENS.text }}>
             {/* Header */}
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -84,7 +94,7 @@ function CertificatesHubContent() {
                         <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 700 }}>
                             Certificate Generator
                         </h1>
-                        <p style={{ margin: '0.2rem 0 0', color: 'rgba(255,255,255,0.6)', fontSize: '0.92rem' }}>
+                        <p style={{ margin: '0.2rem 0 0', color: ADMIN_TOKENS.textMuted, fontSize: '0.92rem' }}>
                             Create, preview, verify, export ZIPs, email, and selectively reissue certificates
                         </p>
                     </div>
@@ -125,84 +135,74 @@ function CertificatesHubContent() {
 
             {message && (
                 <div style={{
-                    padding: '0.85rem 1rem',
-                    borderRadius: '10px',
+                    ...adminStatusBannerStyle(message.type === 'error' ? 'error' : 'success'),
                     marginBottom: '1rem',
-                    background: message.type === 'error' ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.18)',
-                    color: message.type === 'error' ? '#fecaca' : '#bbf7d0',
                 }}>
-                    {message.text}
+                    <span>
+                        <strong style={{ color: message.type === 'error' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success }}>
+                            {message.type === 'error' ? 'Error:' : 'Done:'}
+                        </strong>{' '}
+                        {message.text}
+                    </span>
                 </div>
             )}
 
             {/* Search */}
             <div style={{ marginBottom: '1.25rem', maxWidth: '380px', position: 'relative' }}>
-                <Search size={16} color="rgba(255,255,255,0.45)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+                <Search size={16} color={ADMIN_TOKENS.textDim} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search past batches by event or prefix..."
-                    style={{
-                        width: '100%',
-                        padding: '0.6rem 0.9rem 0.6rem 2.3rem',
-                        borderRadius: '10px',
-                        border: '1px solid rgba(255,255,255,0.14)',
-                        background: 'rgba(255,255,255,0.06)',
-                        color: '#fff',
-                        boxSizing: 'border-box',
-                    }}
+                    style={{ ...adminInputStyle, paddingLeft: '2.3rem' }}
                 />
             </div>
 
             {/* Batches List */}
             {loading ? (
-                <div style={{ padding: '3rem', textAlign: 'center', color: 'rgba(255,255,255,0.6)' }}>
+                <div style={{ padding: '3rem', textAlign: 'center', color: ADMIN_TOKENS.textMuted }}>
                     Loading certificate batches...
                 </div>
             ) : filtered.length === 0 ? (
                 <div style={{
-                    padding: '3.5rem 1.5rem',
+                    ...adminCardStyle,
+                    padding: '3rem 1.5rem',
                     textAlign: 'center',
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px dashed rgba(255,255,255,0.15)',
-                    borderRadius: '16px',
+                    borderStyle: 'dashed',
                 }}>
-                    <Award size={44} color="#fbbf24" style={{ marginBottom: '0.75rem' }} />
-                    <h2 style={{ margin: '0 0 0.4rem', fontSize: '1.2rem' }}>No Certificate Batches Yet</h2>
-                    <p style={{ color: 'rgba(255,255,255,0.6)', marginBottom: '1.25rem' }}>
+                    <Award size={36} color={ADMIN_TOKENS.textDim} style={{ marginBottom: '0.65rem' }} />
+                    <h2 style={{ margin: '0 0 0.4rem', fontSize: '1.15rem' }}>No Certificate Batches Yet</h2>
+                    <p style={{ color: ADMIN_TOKENS.textMuted, marginBottom: '1.25rem', fontSize: '0.9rem' }}>
                         Upload your Canva templates and Google Form CSV/Excel sheet to generate your first batch.
                     </p>
                     <Link href="/admin/certificates/new" style={goldBtnStyle}>
-                        <Plus size={17} />
+                        <Plus size={16} />
                         Create First Batch
                     </Link>
                 </div>
             ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: '1.25rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: '1.1rem' }}>
                     {filtered.map((b) => (
                         <div
                             key={b.id}
                             style={{
-                                background: 'rgba(255,255,255,0.05)',
-                                border: '1px solid rgba(255,255,255,0.1)',
-                                borderRadius: '16px',
-                                padding: '1.35rem',
+                                ...adminCardStyle,
                                 display: 'flex',
                                 flexDirection: 'column',
-                                gap: '0.85rem',
+                                gap: '0.8rem',
                             }}
                         >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                                 <div>
-                                    <div style={{ fontSize: '0.76rem', color: '#fbbf24', fontWeight: 700, fontFamily: 'monospace' }}>
+                                    <div style={{ fontSize: '0.76rem', color: ADMIN_TOKENS.accent, fontFamily: 'monospace', fontWeight: 700 }}>
                                         {b.code_prefix}
                                     </div>
-                                    <h3 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', fontWeight: 700 }}>
+                                    <h3 style={{ margin: '0.15rem 0 0', fontSize: '1.08rem', fontWeight: 700 }}>
                                         {b.event_title}
                                     </h3>
-                                    <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.55)', marginTop: '0.2rem' }}>
-                                        {b.event_date ? new Date(b.event_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date specified'} • Format: {(b.output_format || 'both').toUpperCase()}
+                                    <div style={{ fontSize: '0.8rem', color: ADMIN_TOKENS.textMuted, marginTop: '0.2rem' }}>
+                                        {b.event_date ? new Date(b.event_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date specified'} · {(b.output_format || 'both').toUpperCase()}
                                     </div>
                                 </div>
 
@@ -210,52 +210,35 @@ function CertificatesHubContent() {
                                     type="button"
                                     onClick={() => handleDeleteBatch(b)}
                                     title="Delete batch"
-                                    style={{
-                                        padding: '0.4rem',
-                                        borderRadius: '8px',
-                                        background: 'rgba(239,68,68,0.12)',
-                                        border: '1px solid rgba(239,68,68,0.25)',
-                                        color: '#fca5a5',
-                                        cursor: 'pointer',
-                                    }}
+                                    style={{ ...adminDangerBtnStyle, padding: '0.38rem 0.5rem' }}
                                 >
-                                    <Trash2 size={15} />
+                                    <Trash2 size={14} />
                                 </button>
                             </div>
 
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', fontSize: '0.76rem' }}>
-                                <StatPill label={`${b.stats?.total || 0} Total`} bg="rgba(255,255,255,0.1)" color="#fff" />
-                                <StatPill label={`${b.stats?.email_sent || 0} Emailed`} bg="rgba(34,197,94,0.18)" color="#86efac" />
+                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums' }}>
+                                <span style={{ color: ADMIN_TOKENS.text, fontWeight: 600 }}>
+                                    {b.stats?.total || 0} total
+                                </span>
+                                <span style={{ color: ADMIN_TOKENS.textMuted }}>
+                                    · {b.stats?.email_sent || 0} emailed
+                                </span>
                                 {b.stats?.needs_reissue > 0 && (
-                                    <StatPill label={`${b.stats.needs_reissue} Needs Reissue`} bg="rgba(251,191,36,0.2)" color="#fbbf24" />
+                                    <StatFlag label={`${b.stats.needs_reissue} reissue`} color={ADMIN_TOKENS.warning} />
                                 )}
                                 {b.stats?.email_failed > 0 && (
-                                    <StatPill label={`${b.stats.email_failed} Email Failed`} bg="rgba(239,68,68,0.2)" color="#fca5a5" />
+                                    <StatFlag label={`${b.stats.email_failed} failed`} color={ADMIN_TOKENS.danger} />
                                 )}
                                 {b.stats?.revoked > 0 && (
-                                    <StatPill label={`${b.stats.revoked} Revoked`} bg="rgba(239,68,68,0.2)" color="#fca5a5" />
+                                    <StatFlag label={`${b.stats.revoked} revoked`} color={ADMIN_TOKENS.danger} />
                                 )}
                             </div>
 
                             <Link
                                 href={`/admin/certificates/${b.id}`}
-                                style={{
-                                    marginTop: 'auto',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.45rem',
-                                    padding: '0.6rem',
-                                    borderRadius: '10px',
-                                    background: 'rgba(255,255,255,0.08)',
-                                    border: '1px solid rgba(255,255,255,0.14)',
-                                    color: '#fff',
-                                    textDecoration: 'none',
-                                    fontWeight: 600,
-                                    fontSize: '0.88rem',
-                                }}
+                                style={{ ...adminSecondaryBtnStyle, marginTop: 'auto' }}
                             >
-                                <RefreshCw size={15} />
+                                <RefreshCw size={14} />
                                 Manage, ZIP, Email &amp; Reissue
                             </Link>
                         </div>
@@ -266,9 +249,17 @@ function CertificatesHubContent() {
     );
 }
 
-function StatPill({ label, bg, color }) {
+function StatFlag({ label, color }) {
     return (
-        <span style={{ padding: '0.25rem 0.6rem', borderRadius: '999px', background: bg, color, fontWeight: 600 }}>
+        <span style={{
+            padding: '0.15rem 0.48rem',
+            borderRadius: ADMIN_TOKENS.radiusControl,
+            background: ADMIN_TOKENS.surfaceAlt,
+            border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+            color,
+            fontSize: '0.75rem',
+            fontWeight: 600,
+        }}>
             {label}
         </span>
     );
@@ -282,54 +273,9 @@ export default function AdminCertificatesPage() {
     );
 }
 
-const backBtnStyle = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '40px',
-    height: '40px',
-    background: 'rgba(255,255,255,0.05)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: '10px',
-    color: '#fff',
-    textDecoration: 'none',
-};
-
-const goldBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.6rem 1.1rem',
-    borderRadius: '10px',
-    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-    color: '#0f172a',
-    fontWeight: 700,
-    fontSize: '0.88rem',
-    textDecoration: 'none',
-};
-
-const secondaryBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.6rem 1rem',
-    borderRadius: '10px',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff',
-    fontWeight: 600,
-    fontSize: '0.88rem',
-    textDecoration: 'none',
-};
-
+const backBtnStyle = adminBackBtnStyle;
+const goldBtnStyle = adminPrimaryBtnStyle;
+const secondaryBtnStyle = adminSecondaryBtnStyle;
 const warningBannerStyle = {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '0.6rem',
-    padding: '0.75rem 1rem',
-    borderRadius: '10px',
-    background: 'rgba(245,158,11,0.14)',
-    border: '1px solid rgba(245,158,11,0.35)',
-    color: '#fde68a',
-    fontSize: '0.84rem',
+    ...adminStatusBannerStyle('warning'),
 };

@@ -21,6 +21,15 @@ import {
     getPublicSiteUrl,
 } from '@/lib/certificates/constants';
 import { runPreflightValidation } from '@/lib/certificates/validation';
+import {
+    ADMIN_TOKENS,
+    adminBackBtnStyle,
+    adminCardStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 function suggestPrefixClient(title, date) {
     const year = date ? new Date(date).getFullYear() : new Date().getFullYear();
@@ -216,7 +225,7 @@ function NewBatchContent() {
     const uploadedDesignsCount = Object.values(templatesByPosition).filter((t) => t?.image_url).length;
 
     return (
-        <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto', color: '#fff' }}>
+        <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto', color: ADMIN_TOKENS.text }}>
             {/* Header */}
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -225,14 +234,14 @@ function NewBatchContent() {
                     </Link>
                     <div>
                         <h1 style={{ margin: 0, fontSize: '1.65rem', fontWeight: 700 }}>New Certificate Batch</h1>
-                        <p style={{ margin: '0.2rem 0 0', color: 'rgba(255,255,255,0.6)', fontSize: '0.88rem' }}>
+                        <p style={{ margin: '0.2rem 0 0', color: ADMIN_TOKENS.textMuted, fontSize: '0.88rem' }}>
                             QR Verification Base URL: <code>{getPublicSiteUrl()}/verify/...</code>
                         </p>
                     </div>
                 </div>
 
-                {/* Step Pills */}
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {/* Step Tabs */}
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                     {[
                         { num: 1, label: '1. Event Info' },
                         { num: 2, label: `2. Canva Designs (${uploadedDesignsCount})` },
@@ -243,11 +252,11 @@ function NewBatchContent() {
                             type="button"
                             onClick={() => setStep(s.num)}
                             style={{
-                                padding: '0.5rem 0.95rem',
-                                borderRadius: '999px',
-                                border: step === s.num ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.14)',
-                                background: step === s.num ? 'rgba(251,191,36,0.2)' : 'rgba(255,255,255,0.05)',
-                                color: step === s.num ? '#fbbf24' : 'rgba(255,255,255,0.75)',
+                                padding: '0.48rem 0.88rem',
+                                borderRadius: ADMIN_TOKENS.radiusControl,
+                                border: step === s.num ? `1px solid ${ADMIN_TOKENS.accent}` : `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                background: step === s.num ? ADMIN_TOKENS.accent : ADMIN_TOKENS.surface,
+                                color: step === s.num ? ADMIN_TOKENS.accentText : ADMIN_TOKENS.textMuted,
                                 fontWeight: 600,
                                 fontSize: '0.84rem',
                                 cursor: 'pointer',
@@ -261,17 +270,11 @@ function NewBatchContent() {
 
             {message && (
                 <div style={{
-                    padding: '0.85rem 1rem',
-                    borderRadius: '10px',
+                    ...adminStatusBannerStyle(message.type === 'error' ? 'error' : 'success'),
                     marginBottom: '1.1rem',
-                    background: message.type === 'error' ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.18)',
-                    color: message.type === 'error' ? '#fecaca' : '#bbf7d0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
                 }}>
-                    <AlertCircle size={17} />
-                    {message.text}
+                    <AlertCircle size={17} color={message.type === 'error' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{message.text}</span>
                 </div>
             )}
 
@@ -429,7 +432,7 @@ function NewBatchContent() {
             {step === 3 && (
                 <div>
                     <div style={{ ...panelStyle, marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.86rem', color: 'rgba(255,255,255,0.85)' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.86rem', color: ADMIN_TOKENS.text }}>
                             <input
                                 type="checkbox"
                                 checked={requireEmailForValidation}
@@ -437,7 +440,7 @@ function NewBatchContent() {
                             />
                             Require valid email for every student (check this if you plan to email certificates)
                         </label>
-                        <span style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)' }}>
+                        <span style={{ fontSize: '0.82rem', color: ADMIN_TOKENS.textMuted }}>
                             Missing designs or invalid names block issuance until resolved.
                         </span>
                     </div>
@@ -498,7 +501,7 @@ function NewBatchContent() {
 export default function NewCertificateBatchPage() {
     return (
         <AdminLayout>
-            <Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: 'rgba(255,255,255,0.65)' }}>Loading certificate builder...</div>}>
+            <Suspense fallback={<div style={{ padding: '3rem', textAlign: 'center', color: ADMIN_TOKENS.textMuted }}>Loading certificate builder...</div>}>
                 <NewBatchContent />
             </Suspense>
         </AdminLayout>
@@ -506,58 +509,12 @@ export default function NewCertificateBatchPage() {
 }
 
 const panelStyle = {
-    background: 'rgba(255,255,255,0.05)',
-    border: '1px solid rgba(255,255,255,0.1)',
-    borderRadius: '14px',
+    ...adminCardStyle,
     padding: '1.35rem',
 };
-const labelStyle = { display: 'block', color: 'rgba(255,255,255,0.8)', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.35rem' };
-const hintStyle = { display: 'block', color: 'rgba(255,255,255,0.5)', fontSize: '0.76rem', marginTop: '0.25rem' };
-const inputStyle = {
-    width: '100%',
-    background: 'rgba(15, 23, 42, 0.78)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    borderRadius: '9px',
-    color: '#fff',
-    padding: '0.6rem 0.75rem',
-    fontSize: '0.9rem',
-    boxSizing: 'border-box',
-};
-const backBtnStyle = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '40px',
-    height: '40px',
-    background: 'rgba(255,255,255,0.05)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: '10px',
-    color: '#fff',
-    textDecoration: 'none',
-};
-const goldBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.65rem 1.25rem',
-    borderRadius: '10px',
-    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-    color: '#0f172a',
-    fontWeight: 700,
-    fontSize: '0.9rem',
-    border: 'none',
-    cursor: 'pointer',
-};
-const secondaryBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.6rem 1.1rem',
-    borderRadius: '10px',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff',
-    fontWeight: 600,
-    fontSize: '0.88rem',
-    cursor: 'pointer',
-};
+const labelStyle = { display: 'block', color: ADMIN_TOKENS.textMuted, fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.35rem' };
+const hintStyle = { display: 'block', color: ADMIN_TOKENS.textDim, fontSize: '0.76rem', marginTop: '0.25rem' };
+const inputStyle = adminInputStyle;
+const backBtnStyle = adminBackBtnStyle;
+const goldBtnStyle = adminPrimaryBtnStyle;
+const secondaryBtnStyle = adminSecondaryBtnStyle;

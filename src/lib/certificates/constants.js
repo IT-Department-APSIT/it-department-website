@@ -100,7 +100,7 @@ export function cloneDefaultLayout() {
     return JSON.parse(JSON.stringify(DEFAULT_LAYOUT_CONFIG));
 }
 
-export const DEFAULT_EMAIL_SUBJECT = 'Your Certificate for {{event}} — {{position}}';
+export const DEFAULT_EMAIL_SUBJECT = 'Congratulations! Your Certificate for {{event}} — {{position}}';
 
 export const DEFAULT_EMAIL_BODY = `Dear {{name}},
 

@@ -1,99 +1,60 @@
 "use client";
 import Link from 'next/link';
 import { ShieldX, Home, ArrowLeft } from 'lucide-react';
+import {
+    ADMIN_TOKENS,
+    adminCardStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+} from '@/components/admin/adminTheme';
 
 export default function UnauthorizedPage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+            background: ADMIN_TOKENS.bg,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '2rem'
+            padding: '2rem',
+            color: ADMIN_TOKENS.text,
         }}>
-            <div style={{
-                textAlign: 'center',
-                maxWidth: '450px'
-            }}>
+            <div style={{ ...adminCardStyle, maxWidth: '440px', width: '100%', padding: '2rem' }}>
                 <div style={{
-                    width: '100px',
-                    height: '100px',
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    borderRadius: '50%',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 2rem',
-                    border: '2px solid rgba(239, 68, 68, 0.3)'
+                    gap: '0.5rem',
+                    color: ADMIN_TOKENS.danger,
+                    fontWeight: 600,
+                    fontSize: '0.9rem',
+                    marginBottom: '0.5rem',
                 }}>
-                    <ShieldX size={48} color="#ef4444" />
+                    <ShieldX size={18} />
+                    Unauthorized
                 </div>
 
-                <h1 style={{
-                    fontSize: '2rem',
-                    fontWeight: '700',
-                    color: '#fff',
-                    marginBottom: '1rem'
-                }}>
-                    Access Denied
+                <h1 style={{ fontSize: '1.6rem', fontWeight: 700, margin: '0 0 0.65rem' }}>
+                    Access denied
                 </h1>
 
                 <p style={{
-                    color: 'rgba(255, 255, 255, 0.6)',
-                    fontSize: '1rem',
-                    lineHeight: '1.6',
-                    marginBottom: '2rem'
+                    color: ADMIN_TOKENS.textMuted,
+                    fontSize: '0.94rem',
+                    lineHeight: 1.6,
+                    margin: '0 0 1.5rem',
                 }}>
-                    You don't have permission to access the admin panel. 
-                    Please contact the administrator if you believe this is an error.
+                    You don&apos;t have permission to access the admin panel. Contact an administrator if you believe this is an error.
                 </p>
 
-                <div style={{
-                    display: 'flex',
-                    gap: '1rem',
-                    justifyContent: 'center',
-                    flexWrap: 'wrap'
-                }}>
-                    <Link
-                        href="/"
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            padding: '0.875rem 1.5rem',
-                            background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                            borderRadius: '12px',
-                            color: '#1a1a2e',
-                            textDecoration: 'none',
-                            fontWeight: '600',
-                            fontSize: '0.95rem',
-                            transition: 'all 0.2s ease'
-                        }}
-                    >
-                        <Home size={18} />
-                        Go to Homepage
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <Link href="/" style={adminPrimaryBtnStyle}>
+                        <Home size={16} />
+                        Go to homepage
                     </Link>
 
-                    <Link
-                        href="/admin/login"
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            padding: '0.875rem 1.5rem',
-                            background: 'rgba(255, 255, 255, 0.05)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            borderRadius: '12px',
-                            color: '#fff',
-                            textDecoration: 'none',
-                            fontWeight: '500',
-                            fontSize: '0.95rem',
-                            transition: 'all 0.2s ease'
-                        }}
-                    >
-                        <ArrowLeft size={18} />
-                        Back to Login
+                    <Link href="/admin/login" style={adminSecondaryBtnStyle}>
+                        <ArrowLeft size={16} />
+                        Back to login
                     </Link>
                 </div>
             </div>

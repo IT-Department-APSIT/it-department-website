@@ -3,6 +3,15 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Plus, Trash2, Edit2, ArrowLeft, X, Upload, Calendar, MapPin, Image as ImageIcon, Award } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import {
+    ADMIN_TOKENS,
+    adminCardStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+    adminDangerBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 export default function AdminEventsManagePage() {
     const [events, setEvents] = useState([]);
@@ -260,111 +269,77 @@ export default function AdminEventsManagePage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-            padding: '2rem'
+            background: ADMIN_TOKENS.bg,
+            color: ADMIN_TOKENS.text,
+            padding: '2rem',
         }}>
             <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
-                {/* Header */}
-                <div style={{ marginBottom: '2rem' }}>
+                <div style={{ marginBottom: '1.75rem' }}>
                     <Link
                         href="/admin/events"
                         style={{
-                            color: '#fbbf24',
+                            color: ADMIN_TOKENS.accent,
                             textDecoration: 'none',
-                            fontSize: '1rem',
+                            fontSize: '0.9rem',
+                            fontWeight: 500,
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.5rem',
-                            marginBottom: '1rem'
+                            gap: '0.45rem',
+                            marginBottom: '0.85rem',
                         }}
                     >
-                        <ArrowLeft size={18} /> Back to Events Management
+                        <ArrowLeft size={16} /> Back to Events Management
                     </Link>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>
-                            <h1 style={{
-                                fontSize: '2rem',
-                                fontWeight: '700',
-                                color: '#fff',
-                                margin: 0
-                            }}>
-                                Create/Manage Events
+                            <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>
+                                Create / Manage Events
                             </h1>
-                            <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '0.5rem' }}>
+                            <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.35rem', fontSize: '0.92rem' }}>
                                 Add and manage department events
                             </p>
                         </div>
                         {!showForm && (
-                            <button
-                                onClick={() => setShowForm(true)}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.5rem',
-                                    padding: '0.75rem 1.5rem',
-                                    background: '#fbbf24',
-                                    color: '#1a1a2e',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                <Plus size={18} /> Create Event
+                            <button onClick={() => setShowForm(true)} style={adminPrimaryBtnStyle}>
+                                <Plus size={16} /> Create Event
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Message */}
                 {message.text && (
                     <div style={{
-                        padding: '1rem',
-                        borderRadius: '8px',
-                        marginBottom: '1.5rem',
-                        background: message.type === 'error'
-                            ? 'rgba(239, 68, 68, 0.2)'
-                            : 'rgba(34, 197, 94, 0.2)',
-                        border: `1px solid ${message.type === 'error' ? '#ef4444' : '#22c55e'}`,
-                        color: message.type === 'error' ? '#fca5a5' : '#86efac'
+                        ...adminStatusBannerStyle(message.type === 'error' ? 'error' : 'success'),
+                        marginBottom: '1.25rem',
                     }}>
-                        {message.text}
+                        <span>
+                            <strong style={{ color: message.type === 'error' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success }}>
+                                {message.type === 'error' ? 'Error:' : 'Done:'}
+                            </strong>{' '}
+                            {message.text}
+                        </span>
                     </div>
                 )}
 
-                {/* Form */}
                 {showForm && (
-                    <div style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        padding: '2rem',
-                        marginBottom: '2rem'
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                            <h2 style={{ color: '#fff', margin: 0, fontSize: '1.5rem' }}>
+                    <div style={{ ...adminCardStyle, padding: '1.5rem', marginBottom: '1.75rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>
                                 {formData.id ? 'Edit Event' : 'Create New Event'}
                             </h2>
                             <button
                                 onClick={resetForm}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: 'rgba(255,255,255,0.6)',
-                                    cursor: 'pointer',
-                                    padding: '0.5rem'
-                                }}
+                                style={{ background: 'transparent', border: 'none', color: ADMIN_TOKENS.textMuted, cursor: 'pointer', padding: '0.35rem' }}
                             >
-                                <X size={24} />
+                                <X size={20} />
                             </button>
                         </div>
 
                         <form onSubmit={handleSubmit}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '2rem' }}>
-                                {/* Left Column */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
                                     <div>
-                                        <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                             Event Name *
                                         </label>
                                         <input
@@ -373,20 +348,12 @@ export default function AdminEventsManagePage() {
                                             onChange={(e) => setFormData(prev => ({ ...prev, event_name: e.target.value }))}
                                             placeholder="Enter event name"
                                             required
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                     </div>
 
                                     <div>
-                                        <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                             Event Type
                                         </label>
                                         <input
@@ -394,41 +361,24 @@ export default function AdminEventsManagePage() {
                                             value={formData.event_type}
                                             onChange={(e) => setFormData(prev => ({ ...prev, event_type: e.target.value }))}
                                             placeholder="e.g., Workshop, Seminar, Competition"
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                     </div>
 
                                     <div>
-                                        <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                             Date
                                         </label>
                                         <input
                                             type="date"
                                             value={formData.event_date}
                                             onChange={(e) => setFormData(prev => ({ ...prev, event_date: e.target.value }))}
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem',
-                                                colorScheme: 'dark'
-                                            }}
+                                            style={{ ...adminInputStyle, colorScheme: 'light' }}
                                         />
                                     </div>
 
                                     <div>
-                                        <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                             Venue
                                         </label>
                                         <input
@@ -436,20 +386,12 @@ export default function AdminEventsManagePage() {
                                             value={formData.venue}
                                             onChange={(e) => setFormData(prev => ({ ...prev, venue: e.target.value }))}
                                             placeholder="Enter venue"
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                     </div>
 
                                     <div>
-                                        <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                             Registration URL (Optional)
                                         </label>
                                         <input
@@ -457,23 +399,14 @@ export default function AdminEventsManagePage() {
                                             value={formData.registration_url}
                                             onChange={(e) => setFormData(prev => ({ ...prev, registration_url: e.target.value }))}
                                             placeholder="https://example.com/register"
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                     </div>
                                 </div>
 
-                                {/* Right Column */}
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
                                     <div>
-                                        <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                        <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                             Description
                                         </label>
                                         <textarea
@@ -481,55 +414,42 @@ export default function AdminEventsManagePage() {
                                             onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                                             placeholder="Enter event description"
                                             rows={8}
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem',
-                                                resize: 'vertical'
-                                            }}
+                                            style={{ ...adminInputStyle, resize: 'vertical' }}
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Poster Upload */}
-                            <div style={{ marginBottom: '2rem' }}>
-                                <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                            <div style={{ marginBottom: '1.5rem' }}>
+                                <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                     Event Poster
                                 </label>
-                                <div style={{
-                                    width: '100%',
-                                    height: '300px',
-                                    border: '2px dashed rgba(255,255,255,0.3)',
-                                    borderRadius: '12px',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    background: formData.posterPreview ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.05)',
-                                    overflow: 'hidden'
-                                }}
+                                <div
+                                    style={{
+                                        width: '100%',
+                                        height: '260px',
+                                        border: `1px dashed ${ADMIN_TOKENS.borderStrong}`,
+                                        borderRadius: ADMIN_TOKENS.radiusControl,
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        background: ADMIN_TOKENS.surfaceInput,
+                                        overflow: 'hidden',
+                                    }}
                                     onClick={() => document.getElementById('poster-upload').click()}
                                 >
                                     {formData.posterPreview ? (
                                         <img
                                             src={formData.posterPreview}
                                             alt="Poster preview"
-                                            style={{
-                                                width: '100%',
-                                                height: '100%',
-                                                objectFit: 'contain'
-                                            }}
+                                            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                                         />
                                     ) : (
                                         <>
-                                            <Upload size={48} color="rgba(255,255,255,0.4)" />
-                                            <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '1rem' }}>
+                                            <Upload size={34} color={ADMIN_TOKENS.textDim} />
+                                            <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.75rem', fontSize: '0.88rem' }}>
                                                 Click to upload event poster
                                             </p>
                                         </>
@@ -544,81 +464,39 @@ export default function AdminEventsManagePage() {
                                 </div>
                             </div>
 
-                            {/* Media Upload */}
-                            <div style={{ marginBottom: '2rem' }}>
-                                <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                            <div style={{ marginBottom: '1.5rem' }}>
+                                <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                     Event Media (Images/Videos)
                                 </label>
 
-                                {/* Existing Uploaded Media */}
                                 {formData.media_urls && formData.media_urls.length > 0 && (
-                                    <div style={{ marginBottom: '1.5rem' }}>
-                                        <div style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            marginBottom: '0.75rem'
-                                        }}>
-                                            <p style={{
-                                                color: 'rgba(255,255,255,0.7)',
-                                                margin: 0,
-                                                fontSize: '0.9rem',
-                                                fontWeight: '500'
-                                            }}>
-                                                Uploaded Media ({formData.media_urls.length} file{formData.media_urls.length !== 1 ? 's' : ''})
-                                            </p>
-                                        </div>
+                                    <div style={{ marginBottom: '1.25rem' }}>
+                                        <p style={{ color: ADMIN_TOKENS.textMuted, margin: '0 0 0.65rem', fontSize: '0.86rem', fontWeight: 500 }}>
+                                            Uploaded Media ({formData.media_urls.length} file{formData.media_urls.length !== 1 ? 's' : ''})
+                                        </p>
                                         <div style={{
                                             display: 'grid',
                                             gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-                                            gap: '1rem',
-                                            padding: '1rem',
-                                            background: 'rgba(255,255,255,0.03)',
-                                            borderRadius: '12px',
-                                            border: '1px solid rgba(255,255,255,0.08)'
+                                            gap: '0.85rem',
+                                            padding: '0.85rem',
+                                            background: ADMIN_TOKENS.surfaceInput,
+                                            borderRadius: ADMIN_TOKENS.radiusControl,
+                                            border: `1px solid ${ADMIN_TOKENS.border}`,
                                         }}>
                                             {formData.media_urls.map((url, idx) => {
                                                 const isVideo = url.match(/\.(mp4|webm|ogg|mov)$/i);
                                                 return (
                                                     <div key={`existing-${idx}`} style={{
                                                         position: 'relative',
-                                                        borderRadius: '8px',
+                                                        borderRadius: ADMIN_TOKENS.radiusControl,
                                                         overflow: 'hidden',
-                                                        border: '1px solid rgba(255,255,255,0.1)',
-                                                        transition: 'transform 0.2s ease, box-shadow 0.2s ease'
-                                                    }}
-                                                        onMouseOver={(e) => {
-                                                            e.currentTarget.style.transform = 'scale(1.03)';
-                                                            e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.4)';
-                                                        }}
-                                                        onMouseOut={(e) => {
-                                                            e.currentTarget.style.transform = 'scale(1)';
-                                                            e.currentTarget.style.boxShadow = 'none';
-                                                        }}
-                                                    >
+                                                        border: `1px solid ${ADMIN_TOKENS.border}`,
+                                                    }}>
                                                         {isVideo ? (
-                                                            <video
-                                                                src={url}
-                                                                style={{
-                                                                    width: '100%',
-                                                                    height: '150px',
-                                                                    objectFit: 'cover',
-                                                                    display: 'block'
-                                                                }}
-                                                            />
+                                                            <video src={url} style={{ width: '100%', height: '140px', objectFit: 'cover', display: 'block' }} />
                                                         ) : (
-                                                            <img
-                                                                src={url}
-                                                                alt={`Existing media ${idx + 1}`}
-                                                                style={{
-                                                                    width: '100%',
-                                                                    height: '150px',
-                                                                    objectFit: 'cover',
-                                                                    display: 'block'
-                                                                }}
-                                                            />
+                                                            <img src={url} alt={`Existing media ${idx + 1}`} style={{ width: '100%', height: '140px', objectFit: 'cover', display: 'block' }} />
                                                         )}
-                                                        {/* Delete overlay */}
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
@@ -630,29 +508,19 @@ export default function AdminEventsManagePage() {
                                                                 position: 'absolute',
                                                                 top: '0.4rem',
                                                                 right: '0.4rem',
-                                                                background: 'rgba(239, 68, 68, 0.9)',
+                                                                background: ADMIN_TOKENS.dangerSolid,
                                                                 border: 'none',
                                                                 borderRadius: '50%',
-                                                                width: '28px',
-                                                                height: '28px',
+                                                                width: '26px',
+                                                                height: '26px',
                                                                 display: 'flex',
                                                                 alignItems: 'center',
                                                                 justifyContent: 'center',
                                                                 cursor: 'pointer',
                                                                 color: '#fff',
-                                                                transition: 'background 0.2s ease, transform 0.2s ease',
-                                                                boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
-                                                            }}
-                                                            onMouseOver={(e) => {
-                                                                e.currentTarget.style.background = 'rgba(220, 38, 38, 1)';
-                                                                e.currentTarget.style.transform = 'scale(1.15)';
-                                                            }}
-                                                            onMouseOut={(e) => {
-                                                                e.currentTarget.style.background = 'rgba(239, 68, 68, 0.9)';
-                                                                e.currentTarget.style.transform = 'scale(1)';
                                                             }}
                                                         >
-                                                            <Trash2 size={14} />
+                                                            <Trash2 size={13} />
                                                         </button>
                                                     </div>
                                                 );
@@ -661,24 +529,24 @@ export default function AdminEventsManagePage() {
                                     </div>
                                 )}
 
-                                {/* Upload new media */}
-                                <div style={{
-                                    width: '100%',
-                                    minHeight: '150px',
-                                    border: '2px dashed rgba(255,255,255,0.3)',
-                                    borderRadius: '12px',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    background: 'rgba(255,255,255,0.05)',
-                                    padding: '1rem'
-                                }}
+                                <div
+                                    style={{
+                                        width: '100%',
+                                        minHeight: '140px',
+                                        border: `1px dashed ${ADMIN_TOKENS.borderStrong}`,
+                                        borderRadius: ADMIN_TOKENS.radiusControl,
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        background: ADMIN_TOKENS.surfaceInput,
+                                        padding: '1rem',
+                                    }}
                                     onClick={() => document.getElementById('media-upload').click()}
                                 >
-                                    <Upload size={40} color="rgba(255,255,255,0.4)" />
-                                    <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '0.5rem', textAlign: 'center' }}>
+                                    <Upload size={32} color={ADMIN_TOKENS.textDim} />
+                                    <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.5rem', marginBottom: 0, textAlign: 'center', fontSize: '0.88rem' }}>
                                         Click to upload {formData.media_urls && formData.media_urls.length > 0 ? 'more' : ''} media files (multiple allowed)
                                     </p>
                                     <input
@@ -691,50 +559,27 @@ export default function AdminEventsManagePage() {
                                     />
                                 </div>
 
-                                {/* New Media Previews */}
                                 {formData.mediaPreviews.length > 0 && (
                                     <div style={{ marginTop: '1rem' }}>
-                                        <p style={{
-                                            color: 'rgba(255,255,255,0.7)',
-                                            margin: '0 0 0.75rem 0',
-                                            fontSize: '0.9rem',
-                                            fontWeight: '500'
-                                        }}>
+                                        <p style={{ color: ADMIN_TOKENS.textMuted, margin: '0 0 0.65rem', fontSize: '0.86rem', fontWeight: 500 }}>
                                             New Media to Upload ({formData.mediaPreviews.length} file{formData.mediaPreviews.length !== 1 ? 's' : ''})
                                         </p>
                                         <div style={{
                                             display: 'grid',
                                             gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-                                            gap: '1rem'
+                                            gap: '0.85rem',
                                         }}>
                                             {formData.mediaPreviews.map((item, idx) => (
                                                 <div key={idx} style={{
                                                     position: 'relative',
-                                                    borderRadius: '8px',
+                                                    borderRadius: ADMIN_TOKENS.radiusControl,
                                                     overflow: 'hidden',
-                                                    border: '1px solid rgba(251, 191, 36, 0.3)'
+                                                    border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
                                                 }}>
                                                     {item.type.startsWith('image/') ? (
-                                                        <img
-                                                            src={item.preview}
-                                                            alt={`Media ${idx + 1}`}
-                                                            style={{
-                                                                width: '100%',
-                                                                height: '150px',
-                                                                objectFit: 'cover',
-                                                                display: 'block'
-                                                            }}
-                                                        />
+                                                        <img src={item.preview} alt={`Media ${idx + 1}`} style={{ width: '100%', height: '140px', objectFit: 'cover', display: 'block' }} />
                                                     ) : (
-                                                        <video
-                                                            src={item.preview}
-                                                            style={{
-                                                                width: '100%',
-                                                                height: '150px',
-                                                                objectFit: 'cover',
-                                                                display: 'block'
-                                                            }}
-                                                        />
+                                                        <video src={item.preview} style={{ width: '100%', height: '140px', objectFit: 'cover', display: 'block' }} />
                                                     )}
                                                     <button
                                                         type="button"
@@ -746,20 +591,19 @@ export default function AdminEventsManagePage() {
                                                             position: 'absolute',
                                                             top: '0.4rem',
                                                             right: '0.4rem',
-                                                            background: 'rgba(239, 68, 68, 0.9)',
+                                                            background: ADMIN_TOKENS.dangerSolid,
                                                             border: 'none',
                                                             borderRadius: '50%',
-                                                            width: '28px',
-                                                            height: '28px',
+                                                            width: '26px',
+                                                            height: '26px',
                                                             display: 'flex',
                                                             alignItems: 'center',
                                                             justifyContent: 'center',
                                                             cursor: 'pointer',
                                                             color: '#fff',
-                                                            boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
                                                         }}
                                                     >
-                                                        <X size={16} />
+                                                        <X size={14} />
                                                     </button>
                                                 </div>
                                             ))}
@@ -768,36 +612,20 @@ export default function AdminEventsManagePage() {
                                 )}
                             </div>
 
-                            <div style={{ display: 'flex', gap: '1rem' }}>
+                            <div style={{ display: 'flex', gap: '0.75rem' }}>
                                 <button
                                     type="submit"
                                     disabled={uploading}
                                     style={{
-                                        padding: '0.75rem 2rem',
-                                        background: '#fbbf24',
-                                        color: '#1a1a2e',
-                                        border: 'none',
-                                        borderRadius: '8px',
-                                        fontWeight: '600',
+                                        ...adminPrimaryBtnStyle,
+                                        padding: '0.65rem 1.5rem',
                                         cursor: uploading ? 'not-allowed' : 'pointer',
-                                        opacity: uploading ? 0.7 : 1
+                                        opacity: uploading ? 0.65 : 1,
                                     }}
                                 >
                                     {uploading ? 'Saving...' : (formData.id ? 'Update Event' : 'Create Event')}
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={resetForm}
-                                    style={{
-                                        padding: '0.75rem 2rem',
-                                        background: 'transparent',
-                                        color: 'rgba(255,255,255,0.6)',
-                                        border: '1px solid rgba(255,255,255,0.2)',
-                                        borderRadius: '8px',
-                                        fontWeight: '600',
-                                        cursor: 'pointer'
-                                    }}
-                                >
+                                <button type="button" onClick={resetForm} style={adminSecondaryBtnStyle}>
                                     Cancel
                                 </button>
                             </div>
@@ -805,164 +633,102 @@ export default function AdminEventsManagePage() {
                     </div>
                 )}
 
-                {/* Events List */}
                 {loading ? (
-                    <div style={{
-                        color: 'rgba(255,255,255,0.6)',
-                        textAlign: 'center',
-                        padding: '4rem'
-                    }}>
+                    <div style={{ color: ADMIN_TOKENS.textMuted, textAlign: 'center', padding: '3.5rem' }}>
                         Loading events...
                     </div>
                 ) : events.length === 0 ? (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: '4rem',
-                        background: 'rgba(255,255,255,0.05)',
-                        borderRadius: '16px',
-                        border: '2px dashed rgba(255,255,255,0.2)'
-                    }}>
-                        <Calendar size={64} color="rgba(255,255,255,0.3)" />
-                        <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '1rem' }}>
-                            No events yet. Create your first event!
+                    <div style={{ ...adminCardStyle, textAlign: 'center', padding: '3.5rem', borderStyle: 'dashed' }}>
+                        <Calendar size={36} color={ADMIN_TOKENS.textDim} />
+                        <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.75rem', marginBottom: 0 }}>
+                            No events yet. Create your first event.
                         </p>
                     </div>
                 ) : (
                     <div style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-                        gap: '1.5rem'
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+                        gap: '1.25rem',
                     }}>
                         {events.map((event) => (
                             <div
                                 key={event.id}
                                 style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    borderRadius: '12px',
-                                    border: '1px solid rgba(255,255,255,0.1)',
-                                    overflow: 'hidden'
+                                    ...adminCardStyle,
+                                    padding: 0,
+                                    overflow: 'hidden',
+                                    display: 'flex',
+                                    flexDirection: 'column',
                                 }}
                             >
                                 {event.poster_url && (
-                                    <div style={{ width: '100%', height: '200px', background: 'rgba(0,0,0,0.3)' }}>
+                                    <div style={{ width: '100%', height: '190px', background: ADMIN_TOKENS.surfaceInput }}>
                                         <img
                                             src={event.poster_url}
                                             alt={event.event_name}
-                                            style={{
-                                                width: '100%',
-                                                height: '100%',
-                                                objectFit: 'cover'
-                                            }}
+                                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                                         />
                                     </div>
                                 )}
-                                <div style={{ padding: '1.5rem' }}>
-                                    <h3 style={{ color: '#fff', margin: '0 0 0.5rem 0', fontSize: '1.25rem' }}>
-                                        {event.event_name}
-                                    </h3>
-                                    {event.event_type && (
-                                        <span style={{
-                                            display: 'inline-block',
-                                            padding: '0.25rem 0.75rem',
-                                            background: 'rgba(251, 191, 36, 0.2)',
-                                            border: '1px solid rgba(251, 191, 36, 0.4)',
-                                            borderRadius: '12px',
-                                            color: '#fbbf24',
-                                            fontSize: '0.75rem',
-                                            marginBottom: '0.75rem'
-                                        }}>
-                                            {event.event_type}
-                                        </span>
-                                    )}
+                                <div style={{ padding: '1.25rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                                        <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>
+                                            {event.event_name}
+                                        </h3>
+                                        {event.event_type && (
+                                            <span style={{
+                                                padding: '0.18rem 0.55rem',
+                                                background: ADMIN_TOKENS.surfaceAlt,
+                                                border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                                borderRadius: ADMIN_TOKENS.radiusControl,
+                                                color: ADMIN_TOKENS.accent,
+                                                fontSize: '0.75rem',
+                                                fontWeight: 500,
+                                                whiteSpace: 'nowrap',
+                                            }}>
+                                                {event.event_type}
+                                            </span>
+                                        )}
+                                    </div>
                                     {event.description && (
-                                        <p style={{
-                                            color: 'rgba(255,255,255,0.6)',
-                                            margin: '0 0 1rem 0',
-                                            fontSize: '0.9rem',
-                                            lineHeight: '1.5'
-                                        }}>
+                                        <p style={{ color: ADMIN_TOKENS.textMuted, margin: '0 0 0.85rem', fontSize: '0.88rem', lineHeight: 1.5 }}>
                                             {event.description}
                                         </p>
                                     )}
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '1rem', fontSize: '0.84rem', color: ADMIN_TOKENS.textMuted }}>
                                         {event.event_date && (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem' }}>
-                                                <Calendar size={16} />
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                                <Calendar size={14} />
                                                 {new Date(event.event_date).toLocaleDateString('en-US', {
                                                     year: 'numeric',
                                                     month: 'long',
-                                                    day: 'numeric'
+                                                    day: 'numeric',
                                                 })}
                                             </div>
                                         )}
                                         {event.venue && (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem' }}>
-                                                <MapPin size={16} />
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                                <MapPin size={14} />
                                                 {event.venue}
                                             </div>
                                         )}
                                         {event.media_urls && event.media_urls.length > 0 && (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem' }}>
-                                                <ImageIcon size={16} />
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                                <ImageIcon size={14} />
                                                 {event.media_urls.length} media file(s)
                                             </div>
                                         )}
                                     </div>
-                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                        <button
-                                            onClick={() => handleEdit(event)}
-                                            style={{
-                                                flex: 1,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                gap: '0.5rem',
-                                                padding: '0.5rem',
-                                                background: 'rgba(59, 130, 246, 0.2)',
-                                                border: '1px solid #3b82f6',
-                                                borderRadius: '6px',
-                                                color: '#60a5fa',
-                                                cursor: 'pointer',
-                                                fontSize: '0.875rem'
-                                            }}
-                                        >
+                                    <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto' }}>
+                                        <button onClick={() => handleEdit(event)} style={{ ...adminSecondaryBtnStyle, flex: 1 }}>
                                             <Edit2 size={14} /> Edit
                                         </button>
-                                        <button
-                                            onClick={() => handleDelete(event)}
-                                            style={{
-                                                flex: 1,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                gap: '0.5rem',
-                                                padding: '0.5rem',
-                                                background: 'rgba(239, 68, 68, 0.2)',
-                                                border: '1px solid #ef4444',
-                                                borderRadius: '6px',
-                                                color: '#f87171',
-                                                cursor: 'pointer',
-                                                fontSize: '0.875rem'
-                                            }}
-                                        >
+                                        <button onClick={() => handleDelete(event)} style={{ ...adminDangerBtnStyle, flex: 1 }}>
                                             <Trash2 size={14} /> Delete
                                         </button>
                                         <Link
                                             href={`/admin/certificates/new?eventId=${event.id}`}
-                                            style={{
-                                                flex: 1,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                gap: '0.4rem',
-                                                padding: '0.5rem',
-                                                background: 'rgba(251, 191, 36, 0.16)',
-                                                border: '1px solid rgba(251, 191, 36, 0.6)',
-                                                borderRadius: '6px',
-                                                color: '#fbbf24',
-                                                textDecoration: 'none',
-                                                fontSize: '0.875rem'
-                                            }}
+                                            style={{ ...adminSecondaryBtnStyle, flex: 1, color: ADMIN_TOKENS.accent }}
                                             title="Generate certificates for this event"
                                         >
                                             <Award size={14} /> Certs

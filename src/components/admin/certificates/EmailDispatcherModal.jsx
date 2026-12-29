@@ -14,6 +14,14 @@ import {
     buildCertificateFilename,
     blobOrBytesToBase64,
 } from '@/lib/certificates/renderer';
+import {
+    ADMIN_TOKENS,
+    adminIconBtnStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 export default function EmailDispatcherModal({
     open,
@@ -61,8 +69,30 @@ export default function EmailDispatcherModal({
         setPdfPositions(nonDefault);
     }, [open, batch?.id, batch?.email_subject, batch?.email_body, batch?.default_position, availablePositions]);
 
+    const resolveDelivery = (cert) => {
+        const ownEmail = String(cert?.recipient_email || '').trim().toLowerCase();
+        if (ownEmail) {
+            return {
+                email: ownEmail,
+                viaLeader: false,
+                teamName: cert?.extra_data?.team_name || '',
+                leaderName: cert?.extra_data?.leader_name || '',
+            };
+        }
+        const leaderEmail = String(cert?.extra_data?.leader_email || '').trim().toLowerCase();
+        if (leaderEmail) {
+            return {
+                email: leaderEmail,
+                viaLeader: true,
+                teamName: cert?.extra_data?.team_name || '',
+                leaderName: cert?.extra_data?.leader_name || '',
+            };
+        }
+        return { email: '', viaLeader: false, teamName: '', leaderName: '' };
+    };
+
     const activeCerts = useMemo(
-        () => (certificates || []).filter((c) => c.status === 'active' && c.recipient_email),
+        () => (certificates || []).filter((c) => c.status === 'active' && Boolean(resolveDelivery(c).email)),
         [certificates]
     );
 
@@ -213,6 +243,82 @@ export default function EmailDispatcherModal({
         }
     };
 
+    const dispatchPlan = useMemo(() => {
+        const routedViaLeaderCerts = [];
+        const groupsByLeaderKey = new Map();
+        const standaloneCerts = [];
+
+        for (const c of targetCerts) {
+            const del = resolveDelivery(c);
+            if (!del.email) continue;
+            if (del.viaLeader) {
+                routedViaLeaderCerts.push(c);
+            }
+            const teamKey = (c.extra_data?.team_name || '').trim().toLowerCase();
+            if (del.viaLeader || teamKey) {
+                const groupKey = `${del.email}::${teamKey}`;
+                if (!groupsByLeaderKey.has(groupKey)) {
+                    groupsByLeaderKey.set(groupKey, {
+                        targetEmail: del.email,
+                        teamName: del.teamName || c.extra_data?.team_name || '',
+                        leaderName: del.leaderName || c.extra_data?.leader_name || '',
+                        certs: [],
+                        routedViaLeaderCerts: [],
+                    });
+                }
+                const g = groupsByLeaderKey.get(groupKey);
+                g.certs.push(c);
+                if (del.viaLeader) g.routedViaLeaderCerts.push(c);
+            } else {
+                standaloneCerts.push({
+                    isLeaderBundle: false,
+                    targetEmail: del.email,
+                    teamName: '',
+                    leaderName: '',
+                    certs: [c],
+                    routedViaLeaderCerts: [],
+                });
+            }
+        }
+
+        const bundles = [...standaloneCerts];
+        const activeLeaderGroups = [];
+
+        for (const g of groupsByLeaderKey.values()) {
+            if (g.routedViaLeaderCerts.length > 0) {
+                // Team has missing-email teammates routed to leader: send 1 bundled email to leader
+                bundles.push({
+                    isLeaderBundle: true,
+                    targetEmail: g.targetEmail,
+                    teamName: g.teamName,
+                    leaderName: g.leaderName,
+                    certs: g.certs,
+                    routedViaLeaderCerts: g.routedViaLeaderCerts,
+                });
+                activeLeaderGroups.push(g);
+            } else {
+                // Every member has their own email: send each their own individual email
+                for (const c of g.certs) {
+                    const del = resolveDelivery(c);
+                    bundles.push({
+                        isLeaderBundle: false,
+                        targetEmail: del.email,
+                        teamName: g.teamName,
+                        leaderName: g.leaderName,
+                        certs: [c],
+                        routedViaLeaderCerts: [],
+                    });
+                }
+            }
+        }
+
+        return {
+            bundles,
+            routedCount: routedViaLeaderCerts.length,
+            leaderGroups: activeLeaderGroups,
+        };
+    }, [targetCerts]);
+
     const handleStartDispatch = async () => {
         if (targetCerts.length === 0) return;
 
@@ -234,31 +340,47 @@ export default function EmailDispatcherModal({
         let sent = 0;
         let failed = 0;
         const total = targetCerts.length;
+        const bundles = dispatchPlan.bundles;
         setProgress({ done: 0, total, sent: 0, failed: 0 });
 
         try {
-            // Dynamic chunking: max 2 file attachments OR max 12 link-only items per API request
+            // Dynamic chunking: max 3 attachments OR max 10 link-only email bundles per API request
             let cursor = 0;
-            while (cursor < total && !abortRef.current) {
+            while (cursor < bundles.length && !abortRef.current) {
                 const slice = [];
                 let attachmentCount = 0;
 
-                while (cursor < total && slice.length < 12) {
-                    const candidate = targetCerts[cursor];
-                    const hasAttachment = resolveFormatForCert(candidate) !== 'link';
-                    if (hasAttachment && attachmentCount >= 2 && slice.length > 0) {
+                while (cursor < bundles.length && slice.length < 10) {
+                    const candidate = bundles[cursor];
+                    const bundleAttCount = candidate.certs.filter(
+                        (c) => resolveFormatForCert(c) !== 'link'
+                    ).length;
+
+                    if (bundleAttCount > 0 && attachmentCount + bundleAttCount > 3 && slice.length > 0) {
                         break;
                     }
                     slice.push(candidate);
-                    if (hasAttachment) attachmentCount += 1;
+                    attachmentCount += bundleAttCount;
                     cursor += 1;
-                    if (attachmentCount >= 2) break;
+                    if (attachmentCount >= 3) break;
                 }
 
                 const items = [];
-                for (const cert of slice) {
-                    const attachments = await buildAttachmentForCert(cert);
-                    items.push({ certId: cert.id, attachments });
+                for (const bundle of slice) {
+                    const allAttachments = [];
+                    for (const cert of bundle.certs) {
+                        const att = await buildAttachmentForCert(cert);
+                        allAttachments.push(...att);
+                    }
+                    items.push({
+                        certId: bundle.certs[0].id,
+                        certIds: bundle.certs.map((c) => c.id),
+                        targetEmail: bundle.targetEmail,
+                        isLeaderBundle: bundle.isLeaderBundle,
+                        teamName: bundle.teamName,
+                        leaderName: bundle.leaderName,
+                        attachments: allAttachments,
+                    });
                 }
 
                 const res = await fetch('/api/admin/certificates/send', {
@@ -290,8 +412,8 @@ export default function EmailDispatcherModal({
             setStatusMsg({
                 type: failed > 0 ? 'warning' : 'success',
                 text: abortRef.current
-                    ? `Paused after ${done} emails (${sent} sent, ${failed} failed). Remaining stay queued.`
-                    : `Completed! ${sent} sent, ${failed} failed.`,
+                    ? `Paused after ${done} certificate(s) (${sent} sent, ${failed} failed). Remaining stay queued.`
+                    : `Completed! ${sent} certificate email status(es) marked sent across ${bundles.length} dispatched email(s), ${failed} failed.`,
             });
             await onComplete?.();
         } catch (err) {
@@ -318,8 +440,7 @@ export default function EmailDispatcherModal({
             style={{
                 position: 'fixed',
                 inset: 0,
-                background: 'rgba(0,0,0,0.78)',
-                backdropFilter: 'blur(4px)',
+                background: 'rgba(0,0,0,0.72)',
                 zIndex: 1000,
                 display: 'flex',
                 alignItems: 'center',
@@ -333,18 +454,18 @@ export default function EmailDispatcherModal({
                 style={{
                     width: '100%',
                     maxWidth: '740px',
-                    background: '#16213e',
-                    border: '1px solid rgba(255,255,255,0.14)',
-                    borderRadius: '16px',
+                    background: ADMIN_TOKENS.surface,
+                    border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                    borderRadius: ADMIN_TOKENS.radiusCard,
                     padding: '1.5rem',
-                    color: '#fff',
+                    color: ADMIN_TOKENS.text,
                     maxHeight: '90vh',
                     overflowY: 'auto',
                 }}
             >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <Mail size={20} color="#fbbf24" />
+                        <Mail size={20} color={ADMIN_TOKENS.accent} />
                         <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>
                             Dispatch Certificate Emails
                         </h2>
@@ -357,27 +478,16 @@ export default function EmailDispatcherModal({
                 </div>
 
                 {!gmailConfig?.configured && (
-                    <div style={{
-                        padding: '0.85rem 1rem',
-                        borderRadius: '10px',
-                        background: 'rgba(239, 68, 68, 0.16)',
-                        border: '1px solid rgba(239, 68, 68, 0.4)',
-                        color: '#fecaca',
-                        fontSize: '0.86rem',
-                        marginBottom: '1rem',
-                        display: 'flex',
-                        gap: '0.6rem',
-                        alignItems: 'flex-start',
-                    }}>
-                        <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <div style={{ ...adminStatusBannerStyle('error'), marginBottom: '1rem' }}>
+                        <AlertTriangle size={17} color={ADMIN_TOKENS.danger} style={{ flexShrink: 0, marginTop: 2 }} />
                         <div>
-                            <strong>Gmail OAuth2 is not configured yet.</strong> Add <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code>, <code>GMAIL_REFRESH_TOKEN</code>, and <code>GMAIL_SENDER_EMAIL</code> to your environment variables and restart the server.
+                            <strong style={{ color: ADMIN_TOKENS.danger }}>Gmail OAuth2 not configured:</strong> Add <code>GMAIL_CLIENT_ID</code>, <code>GMAIL_CLIENT_SECRET</code>, <code>GMAIL_REFRESH_TOKEN</code>, and <code>GMAIL_SENDER_EMAIL</code> to your environment variables and restart the server.
                         </div>
                     </div>
                 )}
 
                 {gmailConfig?.configured && (
-                    <div style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.7)', marginBottom: '1rem' }}>
+                    <div style={{ fontSize: '0.82rem', color: ADMIN_TOKENS.textMuted, marginBottom: '1rem' }}>
                         Sending as <strong>{gmailConfig.senderName}</strong> &lt;{gmailConfig.senderEmail}&gt;
                     </div>
                 )}
@@ -433,12 +543,12 @@ export default function EmailDispatcherModal({
                 {attachMode === 'pdf_winners_link_rest' && (
                     <div style={{
                         padding: '0.85rem',
-                        borderRadius: '10px',
-                        background: 'rgba(251, 191, 36, 0.08)',
-                        border: '1px solid rgba(251, 191, 36, 0.28)',
+                        borderRadius: ADMIN_TOKENS.radiusCard,
+                        background: ADMIN_TOKENS.surfaceAlt,
+                        border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
                         marginBottom: '0.9rem',
                     }}>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#fbbf24', marginBottom: '0.5rem' }}>
+                        <div style={{ fontSize: '0.82rem', fontWeight: 600, color: ADMIN_TOKENS.accent, marginBottom: '0.5rem' }}>
                             Select which positions receive an attached PDF (unchecked positions get the verification/download link only):
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '0.5rem' }}>
@@ -451,11 +561,11 @@ export default function EmailDispatcherModal({
                                         disabled={sending}
                                         onClick={() => togglePdfPosition(pos)}
                                         style={{
-                                            padding: '0.35rem 0.75rem',
-                                            borderRadius: '999px',
-                                            border: selected ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.18)',
-                                            background: selected ? 'rgba(251,191,36,0.22)' : 'rgba(255,255,255,0.05)',
-                                            color: selected ? '#fbbf24' : 'rgba(255,255,255,0.72)',
+                                            padding: '0.32rem 0.7rem',
+                                            borderRadius: ADMIN_TOKENS.radiusControl,
+                                            border: selected ? `1px solid ${ADMIN_TOKENS.accent}` : `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                            background: selected ? ADMIN_TOKENS.accent : ADMIN_TOKENS.surfaceAlt,
+                                            color: selected ? ADMIN_TOKENS.accentText : ADMIN_TOKENS.textMuted,
                                             fontSize: '0.8rem',
                                             fontWeight: 600,
                                             cursor: 'pointer',
@@ -466,7 +576,7 @@ export default function EmailDispatcherModal({
                                 );
                             })}
                         </div>
-                        <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.68)' }}>
+                        <div style={{ fontSize: '0.78rem', color: ADMIN_TOKENS.textMuted }}>
                             In current selection: <strong>{pdfCountInTarget}</strong> PDF attachment(s),{' '}
                             <strong>{linkOnlyCountInTarget}</strong> link-only email(s).
                         </div>
@@ -486,7 +596,7 @@ export default function EmailDispatcherModal({
 
                 <div style={{ marginBottom: '0.85rem' }}>
                     <label style={labelStyle}>
-                        Message Body <span style={{ color: 'rgba(255,255,255,0.45)' }}>(placeholders: {'{{name}}, {{event}}, {{position}}, {{cert_id}}, {{verify_url}}, {{date}}'})</span>
+                        Message Body <span style={{ color: ADMIN_TOKENS.textDim }}>(placeholders: {'{{name}}, {{team}}, {{event}}, {{position}}, {{cert_id}}, {{verify_url}}, {{date}}'})</span>
                     </label>
                     <textarea
                         rows={6}
@@ -497,7 +607,7 @@ export default function EmailDispatcherModal({
                     />
                 </div>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: 'rgba(255,255,255,0.8)', marginBottom: '1rem' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: ADMIN_TOKENS.text, marginBottom: '1rem' }}>
                     <input
                         type="checkbox"
                         checked={clearReissueOnSend}
@@ -507,12 +617,44 @@ export default function EmailDispatcherModal({
                     Clear &ldquo;Needs Reissue&rdquo; badge automatically once sent
                 </label>
 
+                {/* Missing teammate email -> Team Leader fallback visibility */}
+                {dispatchPlan.routedCount > 0 && (
+                    <div style={{
+                        ...adminStatusBannerStyle('warning'),
+                        marginBottom: '1rem',
+                        flexDirection: 'column',
+                        gap: '0.45rem',
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <AlertTriangle size={16} color={ADMIN_TOKENS.warning} style={{ flexShrink: 0 }} />
+                            <strong style={{ color: ADMIN_TOKENS.warning }}>
+                                {dispatchPlan.routedCount} teammate certificate(s) missing email — routing to Team Leader
+                            </strong>
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: ADMIN_TOKENS.textMuted }}>
+                            For teammates without their own email, all individual certificates (and attachments) for that team are bundled into <strong>1 email per Team Leader</strong>:
+                        </div>
+                        <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.15rem', fontSize: '0.8rem', color: ADMIN_TOKENS.text }}>
+                            {dispatchPlan.leaderGroups.slice(0, 5).map((g) => (
+                                <li key={`${g.targetEmail}_${g.teamName}`}>
+                                    <strong>{g.teamName || 'Team'}</strong> → <code>{g.targetEmail}</code> ({g.certs.length} cert{g.certs.length === 1 ? '' : 's'}: {g.routedViaLeaderCerts.length} teammate{g.routedViaLeaderCerts.length === 1 ? '' : 's'} missing email{g.certs.length > g.routedViaLeaderCerts.length ? ' + Leader' : ''})
+                                </li>
+                            ))}
+                            {dispatchPlan.leaderGroups.length > 5 && (
+                                <li style={{ color: ADMIN_TOKENS.textMuted }}>
+                                    + {dispatchPlan.leaderGroups.length - 5} more team(s) routed to leaders
+                                </li>
+                            )}
+                        </ul>
+                    </div>
+                )}
+
                 {/* Test Send */}
                 <div style={{
                     padding: '0.85rem',
-                    borderRadius: '10px',
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: ADMIN_TOKENS.radiusCard,
+                    background: ADMIN_TOKENS.surfaceAlt,
+                    border: `1px solid ${ADMIN_TOKENS.border}`,
                     marginBottom: '1rem',
                 }}>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -538,14 +680,17 @@ export default function EmailDispatcherModal({
                     </div>
                     {testStatusMsg && (
                         <div style={{
-                            marginTop: '0.6rem',
+                            ...adminStatusBannerStyle(testStatusMsg.type === 'error' ? 'error' : 'success'),
+                            marginTop: '0.65rem',
                             padding: '0.55rem 0.75rem',
-                            borderRadius: '8px',
                             fontSize: '0.82rem',
-                            background: testStatusMsg.type === 'error' ? 'rgba(239,68,68,0.22)' : 'rgba(34,197,94,0.18)',
-                            color: testStatusMsg.type === 'error' ? '#fecaca' : '#bbf7d0',
                         }}>
-                            {testStatusMsg.text}
+                            <span>
+                                <strong style={{ color: testStatusMsg.type === 'error' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success }}>
+                                    {testStatusMsg.type === 'error' ? 'Error:' : 'Sent:'}
+                                </strong>{' '}
+                                {testStatusMsg.text}
+                            </span>
                         </div>
                     )}
                 </div>
@@ -554,21 +699,24 @@ export default function EmailDispatcherModal({
                 {(sending || progress.total > 0) && (
                     <div style={{
                         padding: '0.85rem',
-                        borderRadius: '10px',
-                        background: 'rgba(15,23,42,0.7)',
+                        borderRadius: ADMIN_TOKENS.radiusControl,
+                        background: ADMIN_TOKENS.surfaceInput,
+                        border: `1px solid ${ADMIN_TOKENS.border}`,
                         marginBottom: '1rem',
                     }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: '0.45rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: '0.45rem', fontVariantNumeric: 'tabular-nums' }}>
                             <span>Progress: {progress.done} / {progress.total}</span>
-                            <span style={{ color: '#86efac' }}>Sent: {progress.sent}</span>
-                            {progress.failed > 0 && <span style={{ color: '#fca5a5' }}>Failed: {progress.failed}</span>}
+                            <span style={{ color: ADMIN_TOKENS.success }}>Sent: {progress.sent}</span>
+                            {progress.failed > 0 && <span style={{ color: ADMIN_TOKENS.danger }}>Failed: {progress.failed}</span>}
                         </div>
-                        <div style={{ height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
+                        <div style={{ height: '6px', background: ADMIN_TOKENS.surfaceAlt, borderRadius: ADMIN_TOKENS.radiusControl, overflow: 'hidden' }}>
                             <div style={{
-                                width: `${progress.total ? Math.round((progress.done / progress.total) * 100) : 0}%`,
+                                width: '100%',
                                 height: '100%',
-                                background: 'linear-gradient(90deg, #fbbf24, #34d399)',
-                                transition: 'width 0.25s ease',
+                                background: ADMIN_TOKENS.accent,
+                                transformOrigin: 'left',
+                                transform: `scaleX(${progress.total ? progress.done / progress.total : 0})`,
+                                transition: 'transform 180ms ease',
                             }} />
                         </div>
                     </div>
@@ -576,18 +724,11 @@ export default function EmailDispatcherModal({
 
                 {statusMsg && (
                     <div style={{
-                        padding: '0.75rem 1rem',
-                        borderRadius: '10px',
+                        ...adminStatusBannerStyle(statusMsg.type === 'error' ? 'error' : statusMsg.type === 'warning' ? 'warning' : 'success'),
                         marginBottom: '1rem',
-                        fontSize: '0.86rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        background: statusMsg.type === 'error' ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.16)',
-                        color: statusMsg.type === 'error' ? '#fecaca' : '#bbf7d0',
                     }}>
-                        <CheckCircle2 size={16} />
-                        {statusMsg.text}
+                        <CheckCircle2 size={16} color={statusMsg.type === 'error' ? ADMIN_TOKENS.danger : statusMsg.type === 'warning' ? ADMIN_TOKENS.warning : ADMIN_TOKENS.success} style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>{statusMsg.text}</span>
                     </div>
                 )}
 
@@ -596,7 +737,7 @@ export default function EmailDispatcherModal({
                         <button
                             type="button"
                             onClick={() => { abortRef.current = true; }}
-                            style={{ ...secondaryBtnStyle, background: 'rgba(239,68,68,0.25)', color: '#fecaca' }}
+                            style={{ ...secondaryBtnStyle, borderColor: ADMIN_TOKENS.danger, color: ADMIN_TOKENS.danger }}
                         >
                             <StopCircle size={16} />
                             Pause Sending
@@ -617,7 +758,9 @@ export default function EmailDispatcherModal({
                                 }}
                             >
                                 <Send size={16} />
-                                Send to {targetCerts.length} Recipient{targetCerts.length === 1 ? '' : 's'}
+                                {dispatchPlan.routedCount > 0
+                                    ? `Send ${dispatchPlan.bundles.length} Email${dispatchPlan.bundles.length === 1 ? '' : 's'} (${targetCerts.length} Certs)`
+                                    : `Send to ${targetCerts.length} Recipient${targetCerts.length === 1 ? '' : 's'}`}
                             </button>
                         </>
                     )}
@@ -627,52 +770,8 @@ export default function EmailDispatcherModal({
     );
 }
 
-const labelStyle = { display: 'block', fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)', marginBottom: '0.3rem' };
-const inputStyle = {
-    width: '100%',
-    background: 'rgba(15, 23, 42, 0.8)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    borderRadius: '8px',
-    color: '#fff',
-    padding: '0.5rem 0.7rem',
-    fontSize: '0.86rem',
-    boxSizing: 'border-box',
-};
-const closeBtnStyle = {
-    width: 34,
-    height: 34,
-    borderRadius: '8px',
-    border: '1px solid rgba(255,255,255,0.15)',
-    background: 'rgba(255,255,255,0.08)',
-    color: '#fff',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-};
-const goldBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.58rem 1.1rem',
-    borderRadius: '9px',
-    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-    color: '#0f172a',
-    fontWeight: 700,
-    fontSize: '0.88rem',
-    cursor: 'pointer',
-    border: 'none',
-};
-const secondaryBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.55rem 1rem',
-    borderRadius: '9px',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff',
-    fontWeight: 600,
-    fontSize: '0.86rem',
-    cursor: 'pointer',
-};
+const labelStyle = { display: 'block', fontSize: '0.8rem', color: ADMIN_TOKENS.textMuted, marginBottom: '0.3rem' };
+const inputStyle = adminInputStyle;
+const closeBtnStyle = adminIconBtnStyle;
+const goldBtnStyle = adminPrimaryBtnStyle;
+const secondaryBtnStyle = adminSecondaryBtnStyle;

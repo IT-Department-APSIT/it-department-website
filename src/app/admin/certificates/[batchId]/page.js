@@ -32,6 +32,16 @@ import {
 } from '@/lib/certificates/renderer';
 import { getPublicSiteUrl } from '@/lib/certificates/constants';
 import { sanitizeFilename } from '@/lib/certificates/validation';
+import {
+    ADMIN_TOKENS,
+    adminBackBtnStyle,
+    adminCardStyle,
+    adminIconBtnStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 function BatchDetailContent({ batchId }) {
     const [batch, setBatch] = useState(null);
@@ -143,6 +153,8 @@ function BatchDetailContent({ batchId }) {
             return (
                 c.recipient_name.toLowerCase().includes(q) ||
                 (c.recipient_email || '').toLowerCase().includes(q) ||
+                (c.extra_data?.team_name || '').toLowerCase().includes(q) ||
+                (c.extra_data?.leader_email || '').toLowerCase().includes(q) ||
                 c.cert_code.toLowerCase().includes(q) ||
                 c.position.toLowerCase().includes(q)
             );
@@ -217,7 +229,10 @@ function BatchDetailContent({ batchId }) {
         const exportRows = certificates.map((c) => ({
             cert_code: c.cert_code,
             recipient_name: c.recipient_name,
+            team_name: c.extra_data?.team_name || '',
+            role: c.extra_data?.role || '',
             recipient_email: c.recipient_email || '',
+            leader_email_fallback: !c.recipient_email ? (c.extra_data?.leader_email || '') : '',
             position: c.position,
             status: c.status,
             email_status: c.email_status,
@@ -352,15 +367,15 @@ function BatchDetailContent({ batchId }) {
     };
 
     if (loading) {
-        return <div style={{ padding: '3rem', textAlign: 'center', color: 'rgba(255,255,255,0.65)' }}>Loading batch...</div>;
+        return <div style={{ padding: '3rem', textAlign: 'center', color: ADMIN_TOKENS.textMuted }}>Loading batch...</div>;
     }
 
     if (!batch) {
-        return <div style={{ padding: '3rem', textAlign: 'center', color: '#fca5a5' }}>Batch not found.</div>;
+        return <div style={{ padding: '3rem', textAlign: 'center', color: ADMIN_TOKENS.danger }}>Batch not found.</div>;
     }
 
     return (
-        <div style={{ padding: '2rem', maxWidth: '1260px', margin: '0 auto', color: '#fff' }}>
+        <div style={{ padding: '2rem', maxWidth: '1260px', margin: '0 auto', color: ADMIN_TOKENS.text }}>
             {/* Top Header */}
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -368,7 +383,7 @@ function BatchDetailContent({ batchId }) {
                         <ArrowLeft size={20} />
                     </Link>
                     <div>
-                        <div style={{ fontSize: '0.78rem', color: '#fbbf24', fontFamily: 'monospace', fontWeight: 700 }}>
+                        <div style={{ fontSize: '0.78rem', color: ADMIN_TOKENS.accent, fontFamily: 'monospace', fontWeight: 700 }}>
                             {batch.code_prefix} • {stats.total} Recipients
                         </div>
                         <h1 style={{ margin: 0, fontSize: '1.65rem', fontWeight: 700 }}>
@@ -383,7 +398,7 @@ function BatchDetailContent({ batchId }) {
                         {showDesignEditor ? 'Hide Design Editor' : 'Edit Canva Designs / Positions'}
                     </button>
                     <button type="button" onClick={() => setDiffModalOpen(true)} style={secondaryBtnStyle}>
-                        <RefreshCw size={15} color="#fbbf24" />
+                        <RefreshCw size={15} color={ADMIN_TOKENS.accent} />
                         Bulk Correct &amp; Partial Reissue
                     </button>
                     <button type="button" onClick={handleExportBatchCsv} style={secondaryBtnStyle}>
@@ -399,17 +414,11 @@ function BatchDetailContent({ batchId }) {
 
             {message && (
                 <div style={{
-                    padding: '0.8rem 1rem',
-                    borderRadius: '10px',
+                    ...adminStatusBannerStyle(message.type === 'error' ? 'error' : 'success'),
                     marginBottom: '1rem',
-                    background: message.type === 'error' ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.18)',
-                    color: message.type === 'error' ? '#fecaca' : '#bbf7d0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
                 }}>
-                    <CheckCircle2 size={16} />
-                    {message.text}
+                    <CheckCircle2 size={16} color={message.type === 'error' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{message.text}</span>
                 </div>
             )}
 
@@ -530,11 +539,11 @@ function BatchDetailContent({ batchId }) {
                                 type="button"
                                 onClick={() => setFilterTab(tab.k)}
                                 style={{
-                                    padding: '0.42rem 0.78rem',
-                                    borderRadius: '8px',
-                                    border: filterTab === tab.k ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.12)',
-                                    background: filterTab === tab.k ? 'rgba(251,191,36,0.18)' : 'rgba(255,255,255,0.04)',
-                                    color: filterTab === tab.k ? '#fbbf24' : 'rgba(255,255,255,0.8)',
+                                    padding: '0.4rem 0.75rem',
+                                    borderRadius: ADMIN_TOKENS.radiusControl,
+                                    border: filterTab === tab.k ? `1px solid ${ADMIN_TOKENS.accent}` : `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                    background: filterTab === tab.k ? ADMIN_TOKENS.accent : ADMIN_TOKENS.surfaceAlt,
+                                    color: filterTab === tab.k ? ADMIN_TOKENS.accentText : ADMIN_TOKENS.textMuted,
                                     fontSize: '0.82rem',
                                     fontWeight: 600,
                                     cursor: 'pointer',
@@ -546,7 +555,7 @@ function BatchDetailContent({ batchId }) {
                     </div>
 
                     <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: '300px' }}>
-                        <Search size={15} color="rgba(255,255,255,0.45)" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                        <Search size={15} color={ADMIN_TOKENS.textDim} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
                         <input
                             type="text"
                             value={search}
@@ -560,7 +569,7 @@ function BatchDetailContent({ batchId }) {
                 <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                         <thead>
-                            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)', textAlign: 'left' }}>
+                            <tr style={{ borderBottom: `1px solid ${ADMIN_TOKENS.borderStrong}`, color: ADMIN_TOKENS.textMuted, textAlign: 'left' }}>
                                 <th style={thStyle}>
                                     <input
                                         type="checkbox"
@@ -581,7 +590,7 @@ function BatchDetailContent({ batchId }) {
                             {filteredCerts.map((c) => {
                                 const isEditing = editingRowId === c.id;
                                 return (
-                                    <tr key={c.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                                    <tr key={c.id} style={{ borderBottom: `1px solid ${ADMIN_TOKENS.border}` }}>
                                         <td style={tdStyle}>
                                             <input
                                                 type="checkbox"
@@ -590,9 +599,9 @@ function BatchDetailContent({ batchId }) {
                                             />
                                         </td>
                                         <td style={tdStyle}>
-                                            <code style={{ color: '#93c5fd', fontSize: '0.8rem' }}>{c.cert_code}</code>
+                                            <code style={{ color: ADMIN_TOKENS.info, fontSize: '0.8rem' }}>{c.cert_code}</code>
                                             {c.version > 1 && (
-                                                <span style={{ marginLeft: '0.35rem', fontSize: '0.72rem', color: '#fbbf24' }}>v{c.version}</span>
+                                                <span style={{ marginLeft: '0.35rem', fontSize: '0.72rem', color: ADMIN_TOKENS.warning }}>v{c.version}</span>
                                             )}
                                         </td>
                                         <td style={tdStyle}>
@@ -604,7 +613,15 @@ function BatchDetailContent({ batchId }) {
                                                     style={{ ...inputDarkStyle, minWidth: '170px' }}
                                                 />
                                             ) : (
-                                                <span style={{ fontWeight: 600 }}>{c.recipient_name}</span>
+                                                <div>
+                                                    <div style={{ fontWeight: 600 }}>{c.recipient_name}</div>
+                                                    {c.extra_data?.team_name && (
+                                                        <div style={{ fontSize: '0.73rem', color: ADMIN_TOKENS.textDim }}>
+                                                            Team: {c.extra_data.team_name}
+                                                            {c.extra_data.role ? ` (${c.extra_data.role})` : ''}
+                                                        </div>
+                                                    )}
+                                                </div>
                                             )}
                                         </td>
                                         <td style={tdStyle}>
@@ -615,8 +632,17 @@ function BatchDetailContent({ batchId }) {
                                                     onChange={(e) => setEditDraft((p) => ({ ...p, recipient_email: e.target.value }))}
                                                     style={{ ...inputDarkStyle, minWidth: '180px' }}
                                                 />
+                                            ) : c.recipient_email ? (
+                                                <span style={{ color: ADMIN_TOKENS.textMuted }}>{c.recipient_email}</span>
+                                            ) : c.extra_data?.leader_email ? (
+                                                <span
+                                                    title={`Student email missing — routed to Team Leader (${c.extra_data.leader_email})`}
+                                                    style={{ color: ADMIN_TOKENS.info, fontSize: '0.79rem', fontWeight: 500 }}
+                                                >
+                                                    Via Leader: {c.extra_data.leader_email}
+                                                </span>
                                             ) : (
-                                                <span style={{ color: 'rgba(255,255,255,0.75)' }}>{c.recipient_email || '—'}</span>
+                                                <span style={{ color: ADMIN_TOKENS.textDim }}>—</span>
                                             )}
                                         </td>
                                         <td style={tdStyle}>
@@ -635,23 +661,25 @@ function BatchDetailContent({ batchId }) {
                                         <td style={tdStyle}>
                                             <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                                                 <span style={{
-                                                    padding: '0.2rem 0.55rem',
-                                                    borderRadius: '999px',
+                                                    padding: '0.18rem 0.5rem',
+                                                    borderRadius: ADMIN_TOKENS.radiusControl,
                                                     fontSize: '0.75rem',
                                                     fontWeight: 600,
-                                                    background: c.status === 'revoked' ? 'rgba(239,68,68,0.22)' : 'rgba(34,197,94,0.18)',
-                                                    color: c.status === 'revoked' ? '#fca5a5' : '#86efac',
+                                                    background: ADMIN_TOKENS.surfaceAlt,
+                                                    border: `1px solid ${ADMIN_TOKENS.border}`,
+                                                    color: c.status === 'revoked' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success,
                                                 }}>
                                                     {c.status}
                                                 </span>
                                                 {c.needs_reissue && (
                                                     <span style={{
-                                                        padding: '0.2rem 0.55rem',
-                                                        borderRadius: '999px',
+                                                        padding: '0.18rem 0.5rem',
+                                                        borderRadius: ADMIN_TOKENS.radiusControl,
                                                         fontSize: '0.75rem',
                                                         fontWeight: 600,
-                                                        background: 'rgba(251,191,36,0.22)',
-                                                        color: '#fbbf24',
+                                                        background: ADMIN_TOKENS.surfaceAlt,
+                                                        border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                                        color: ADMIN_TOKENS.warning,
                                                     }}>
                                                         Reissue
                                                     </span>
@@ -665,10 +693,10 @@ function BatchDetailContent({ batchId }) {
                                                     fontSize: '0.78rem',
                                                     color:
                                                         c.email_status === 'sent'
-                                                            ? '#86efac'
+                                                            ? ADMIN_TOKENS.success
                                                             : c.email_status === 'failed'
-                                                            ? '#fca5a5'
-                                                            : 'rgba(255,255,255,0.55)',
+                                                            ? ADMIN_TOKENS.danger
+                                                            : ADMIN_TOKENS.textDim,
                                                 }}
                                             >
                                                 {c.email_status}
@@ -678,7 +706,7 @@ function BatchDetailContent({ batchId }) {
                                             <div style={{ display: 'flex', gap: '0.35rem' }}>
                                                 {isEditing ? (
                                                     <>
-                                                        <button type="button" onClick={() => handleSaveInlineRow(c.id)} style={{ ...iconBtnStyle, color: '#86efac' }} title="Save">
+                                                        <button type="button" onClick={() => handleSaveInlineRow(c.id)} style={{ ...iconBtnStyle, color: ADMIN_TOKENS.success }} title="Save">
                                                             <Save size={14} />
                                                         </button>
                                                         <button type="button" onClick={() => setEditingRowId(null)} style={iconBtnStyle} title="Cancel">
@@ -722,7 +750,7 @@ function BatchDetailContent({ batchId }) {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleRevokeOrRestore(c, 'revoke')}
-                                                                style={{ ...iconBtnStyle, color: '#fca5a5' }}
+                                                                style={{ ...iconBtnStyle, color: ADMIN_TOKENS.danger }}
                                                                 title="Revoke certificate"
                                                             >
                                                                 <Ban size={14} />
@@ -731,7 +759,7 @@ function BatchDetailContent({ batchId }) {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleRevokeOrRestore(c, 'restore')}
-                                                                style={{ ...iconBtnStyle, color: '#86efac' }}
+                                                                style={{ ...iconBtnStyle, color: ADMIN_TOKENS.success }}
                                                                 title="Restore certificate"
                                                             >
                                                                 <RotateCcw size={14} />
@@ -789,68 +817,22 @@ export default function BatchDetailPage({ params }) {
 }
 
 const panelStyle = {
-    background: 'rgba(255,255,255,0.05)',
-    border: '1px solid rgba(255,255,255,0.1)',
-    borderRadius: '14px',
+    ...adminCardStyle,
     padding: '1.1rem',
 };
 const inputDarkStyle = {
-    background: 'rgba(15, 23, 42, 0.78)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    borderRadius: '8px',
-    color: '#fff',
+    ...adminInputStyle,
+    width: 'auto',
     padding: '0.45rem 0.65rem',
     fontSize: '0.84rem',
-    boxSizing: 'border-box',
 };
-const backBtnStyle = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '40px',
-    height: '40px',
-    background: 'rgba(255,255,255,0.05)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: '10px',
-    color: '#fff',
-    textDecoration: 'none',
-};
-const goldBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.55rem 1rem',
-    borderRadius: '9px',
-    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-    color: '#0f172a',
-    fontWeight: 700,
-    fontSize: '0.86rem',
-    border: 'none',
-    cursor: 'pointer',
-};
-const secondaryBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.52rem 0.9rem',
-    borderRadius: '9px',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff',
-    fontWeight: 600,
-    fontSize: '0.84rem',
-    cursor: 'pointer',
-};
+const backBtnStyle = adminBackBtnStyle;
+const goldBtnStyle = adminPrimaryBtnStyle;
+const secondaryBtnStyle = adminSecondaryBtnStyle;
 const thStyle = { padding: '0.6rem 0.5rem', fontWeight: 600, whiteSpace: 'nowrap' };
 const tdStyle = { padding: '0.55rem 0.5rem', verticalAlign: 'middle' };
 const iconBtnStyle = {
-    padding: '0.38rem',
-    borderRadius: '7px',
-    border: '1px solid rgba(255,255,255,0.14)',
-    background: 'rgba(255,255,255,0.06)',
-    color: '#fff',
-    cursor: 'pointer',
-    display: 'inline-flex',
-    alignItems: 'center',
-    textDecoration: 'none',
+    ...adminIconBtnStyle,
+    width: '30px',
+    height: '30px',
 };

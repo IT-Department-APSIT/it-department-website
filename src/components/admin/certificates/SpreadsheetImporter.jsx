@@ -19,14 +19,19 @@ import {
     toSmartTitleCase,
     runPreflightValidation,
 } from '@/lib/certificates/validation';
-
-function guessColumn(headers, patterns) {
-    for (const pat of patterns) {
-        const match = headers.find((h) => pat.test(h.toLowerCase()));
-        if (match) return match;
-    }
-    return '';
-}
+import {
+    guessImportConfig,
+    transformSheetRows,
+    linkTeamLeaders,
+} from '@/lib/certificates/spreadsheetParser';
+import {
+    ADMIN_TOKENS,
+    adminCardStyle,
+    adminIconBtnStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+} from '@/components/admin/adminTheme';
 
 export default function SpreadsheetImporter({
     rows,
@@ -41,15 +46,21 @@ export default function SpreadsheetImporter({
 }) {
     const [sheetHeaders, setSheetHeaders] = useState([]);
     const [rawSheetRows, setRawSheetRows] = useState([]);
-    const [nameMode, setNameMode] = useState('single'); // 'single' | 'split'
-    const [mapping, setMapping] = useState({
+    const [importConfig, setImportConfig] = useState({
+        importMode: 'standard',
+        nameMode: 'single',
         fullNameCol: '',
         firstNameCol: '',
         middleNameCol: '',
         lastNameCol: '',
         emailCol: '',
+        moodleIdCol: '',
         positionCol: '',
+        teamCol: '',
+        roleCol: '',
         timestampCol: '',
+        wideSlots: [],
+        packedCols: [],
     });
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -57,6 +68,20 @@ export default function SpreadsheetImporter({
     const [showQuickAssign, setShowQuickAssign] = useState(false);
     const [quickAssignPosition, setQuickAssignPosition] = useState('Winner');
     const [quickAssignInput, setQuickAssignInput] = useState('');
+
+    const applySheetTransform = (sourceRows, nextCfg) => {
+        const result = transformSheetRows({
+            rawRows: sourceRows,
+            config: nextCfg,
+            defaultPosition,
+            positions,
+        });
+        for (const pos of result.discoveredPositions) {
+            onAddPosition?.(pos);
+        }
+        onChangeRows(result.rows);
+        return result;
+    };
 
     const handleFileUpload = async (e) => {
         const file = e.target.files?.[0];
@@ -78,91 +103,66 @@ export default function SpreadsheetImporter({
             setSheetHeaders(headers);
             setRawSheetRows(jsonRows);
 
-            const guessedFull = guessColumn(headers, [/^full\s*name/, /^student\s*name/, /^participant/, /^name$/]);
-            const guessedFirst = guessColumn(headers, [/first\s*name/, /fname/]);
-            const guessedMid = guessColumn(headers, [/middle\s*name/, /mname/]);
-            const guessedLast = guessColumn(headers, [/last\s*name/, /surname/, /lname/]);
-            const guessedEmail = guessColumn(headers, [/e-?mail/]);
-            const guessedPos = guessColumn(headers, [/position/, /award/, /rank/, /prize/]);
-            const guessedTime = guessColumn(headers, [/timestamp/, /submitted/]);
+            const detected = guessImportConfig(headers, jsonRows);
+            setImportConfig(detected);
+            const result = applySheetTransform(jsonRows, detected);
 
-            const detectedMode = !guessedFull && guessedFirst ? 'split' : 'single';
-            const nextMapping = {
-                fullNameCol: guessedFull || headers[0] || '',
-                firstNameCol: guessedFirst,
-                middleNameCol: guessedMid,
-                lastNameCol: guessedLast,
-                emailCol: guessedEmail,
-                positionCol: guessedPos,
-                timestampCol: guessedTime,
-            };
+            const routedCount = result.rows.filter((r) => r.extra_data?.route_via_leader).length;
+            const modeNote =
+                detected.importMode === 'wide_team'
+                    ? `Detected wide team columns: expanded ${jsonRows.length} team(s) into ${result.rows.length} recipient(s)`
+                    : detected.importMode === 'packed_team'
+                    ? `Detected packed team cells: expanded ${jsonRows.length} team(s) into ${result.rows.length} recipient(s)`
+                    : `Loaded ${result.rows.length} rows from "${file.name}"`;
 
-            setNameMode(detectedMode);
-            setMapping(nextMapping);
-            applySheetMapping(jsonRows, detectedMode, nextMapping);
+            const extraNotes = [
+                result.skippedDuplicates > 0 ? `${result.skippedDuplicates} self-duplicate slot(s) skipped` : '',
+                routedCount > 0 ? `${routedCount} teammate(s) missing email will route via Team Leader` : '',
+            ]
+                .filter(Boolean)
+                .join(' · ');
 
             onMessage?.({
                 type: 'success',
-                text: `Loaded ${jsonRows.length} rows from "${file.name}". Verify column mapping below if needed.`,
+                text: extraNotes ? `${modeNote}. (${extraNotes})` : `${modeNote}. Verify column mapping below if needed.`,
             });
         } catch (err) {
             onMessage?.({ type: 'error', text: 'Failed to read spreadsheet: ' + err.message });
         }
     };
 
-    const applySheetMapping = (sourceRows, mode, mapCfg) => {
-        const mapped = sourceRows.map((raw) => {
-            let fullName = '';
-            if (mode === 'split') {
-                fullName = [
-                    raw[mapCfg.firstNameCol],
-                    raw[mapCfg.middleNameCol],
-                    raw[mapCfg.lastNameCol],
-                ]
-                    .map((part) => normalizeWhitespace(part))
-                    .filter(Boolean)
-                    .join(' ');
-            } else {
-                fullName = normalizeWhitespace(raw[mapCfg.fullNameCol]);
-            }
-
-            const email = mapCfg.emailCol ? normalizeWhitespace(raw[mapCfg.emailCol]).toLowerCase() : '';
-            const rawPos = mapCfg.positionCol ? normalizeWhitespace(raw[mapCfg.positionCol]) : '';
-            const position = rawPos || defaultPosition || 'Participation';
-
-            if (rawPos && !positions.includes(rawPos)) {
-                onAddPosition?.(rawPos);
-            }
-
-            return {
-                _localId: `row_${Math.random().toString(36).slice(2, 10)}`,
-                recipient_name: fullName,
-                recipient_email: email,
-                position,
-                extra_data: {
-                    timestamp: mapCfg.timestampCol ? String(raw[mapCfg.timestampCol] || '') : '',
-                },
-            };
-        });
-
-        onChangeRows(mapped);
+    const handleConfigChange = (patch) => {
+        const next = { ...importConfig, ...patch };
+        setImportConfig(next);
+        if (rawSheetRows.length > 0) {
+            applySheetTransform(rawSheetRows, next);
+        }
     };
 
-    const handleMappingChange = (patch, nextMode = nameMode) => {
-        const next = { ...mapping, ...patch };
-        setMapping(next);
-        if (rawSheetRows.length > 0) {
-            applySheetMapping(rawSheetRows, nextMode, next);
-        }
+    const handleWideSlotChange = (idx, patch) => {
+        const nextSlots = (importConfig.wideSlots || []).map((slot, i) =>
+            i === idx ? { ...slot, ...patch } : slot
+        );
+        handleConfigChange({ wideSlots: nextSlots });
+    };
+
+    const togglePackedCol = (col) => {
+        const current = importConfig.packedCols || [];
+        const nextCols = current.includes(col)
+            ? current.filter((c) => c !== col)
+            : [...current, col];
+        handleConfigChange({ packedCols: nextCols });
     };
 
     const handleCleanAllNames = () => {
         onChangeRows(
-            rows.map((r) => ({
-                ...r,
-                recipient_name: toSmartTitleCase(r.recipient_name),
-                recipient_email: normalizeWhitespace(r.recipient_email).toLowerCase(),
-            }))
+            linkTeamLeaders(
+                rows.map((r) => ({
+                    ...r,
+                    recipient_name: toSmartTitleCase(r.recipient_name),
+                    recipient_email: normalizeWhitespace(r.recipient_email).toLowerCase(),
+                }))
+            )
         );
         onMessage?.({ type: 'success', text: 'Cleaned whitespace and applied Title Case to all names.' });
     };
@@ -180,7 +180,7 @@ export default function SpreadsheetImporter({
         }
         const deduped = Array.from(seen.values()).reverse();
         const removed = rows.length - deduped.length;
-        onChangeRows(deduped);
+        onChangeRows(linkTeamLeaders(deduped));
         onMessage?.({
             type: 'success',
             text: removed > 0 ? `Removed ${removed} duplicate email row(s) (kept latest entries).` : 'No duplicate emails found.',
@@ -201,11 +201,12 @@ export default function SpreadsheetImporter({
     };
 
     const handleUpdateRow = (localId, patch) => {
-        onChangeRows(rows.map((r) => (r._localId === localId ? { ...r, ...patch } : r)));
+        const next = rows.map((r) => (r._localId === localId ? { ...r, ...patch } : r));
+        onChangeRows(linkTeamLeaders(next));
     };
 
     const handleDeleteRow = (localId) => {
-        onChangeRows(rows.filter((r) => r._localId !== localId));
+        onChangeRows(linkTeamLeaders(rows.filter((r) => r._localId !== localId)));
     };
 
     const handleQuickAssignApply = () => {
@@ -224,8 +225,13 @@ export default function SpreadsheetImporter({
         const nextRows = rows.map((r) => {
             const nameLower = normalizeWhitespace(r.recipient_name).toLowerCase();
             const emailLower = normalizeWhitespace(r.recipient_email).toLowerCase();
+            const teamLower = normalizeWhitespace(r.extra_data?.team_name).toLowerCase();
             const isMatch = tokens.some(
-                (t) => emailLower === t || nameLower === t || nameLower.includes(t)
+                (t) =>
+                    emailLower === t ||
+                    nameLower === t ||
+                    nameLower.includes(t) ||
+                    (teamLower && teamLower === t)
             );
             if (isMatch) {
                 matched += 1;
@@ -242,7 +248,7 @@ export default function SpreadsheetImporter({
             text:
                 matched > 0
                     ? `Marked ${matched} student(s) as "${quickAssignPosition}".`
-                    : 'No matching student names or emails found.',
+                    : 'No matching student names, emails, or team names found.',
         });
     };
 
@@ -256,6 +262,11 @@ export default function SpreadsheetImporter({
         [rows, templatesByPosition, requireEmail]
     );
 
+    const hasTeamData = useMemo(
+        () => rows.some((r) => Boolean(r.extra_data?.team_name)),
+        [rows]
+    );
+
     const visibleRows = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return rows
@@ -267,7 +278,8 @@ export default function SpreadsheetImporter({
                 return (
                     row.recipient_name.toLowerCase().includes(q) ||
                     row.recipient_email.toLowerCase().includes(q) ||
-                    row.position.toLowerCase().includes(q)
+                    row.position.toLowerCase().includes(q) ||
+                    (row.extra_data?.team_name || '').toLowerCase().includes(q)
                 );
             });
     }, [rows, preflight.rowResults, searchQuery, filterMode, defaultPosition]);
@@ -303,7 +315,7 @@ export default function SpreadsheetImporter({
                     {rows.length > 0 && (
                         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                             <button type="button" onClick={handleCleanAllNames} style={secondaryBtnStyle}>
-                                <Sparkles size={15} color="#fbbf24" />
+                                <Sparkles size={15} color={ADMIN_TOKENS.accent} />
                                 1-Click Clean Names
                             </button>
                             <button type="button" onClick={handleDeduplicateByEmail} style={secondaryBtnStyle}>
@@ -314,90 +326,227 @@ export default function SpreadsheetImporter({
                     )}
                 </div>
 
-                {/* Column Mapper */}
+                {/* Column & Sheet Mode Mapper */}
                 {sheetHeaders.length > 0 && (
                     <div style={{
                         marginTop: '1rem',
                         paddingTop: '1rem',
-                        borderTop: '1px solid rgba(255,255,255,0.1)',
+                        borderTop: `1px solid ${ADMIN_TOKENS.border}`,
                     }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', marginBottom: '0.75rem' }}>
-                            <span style={{ color: '#fbbf24', fontSize: '0.85rem', fontWeight: 700 }}>
-                                Column Mapping
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'center', marginBottom: '0.85rem' }}>
+                            <span style={{ color: ADMIN_TOKENS.accent, fontSize: '0.85rem', fontWeight: 700 }}>
+                                Sheet Format:
                             </span>
-                            <label style={radioLabelStyle}>
-                                <input
-                                    type="radio"
-                                    checked={nameMode === 'single'}
-                                    onChange={() => {
-                                        setNameMode('single');
-                                        handleMappingChange({}, 'single');
-                                    }}
-                                />
-                                Single Name Column
-                            </label>
-                            <label style={radioLabelStyle}>
-                                <input
-                                    type="radio"
-                                    checked={nameMode === 'split'}
-                                    onChange={() => {
-                                        setNameMode('split');
-                                        handleMappingChange({}, 'split');
-                                    }}
-                                />
-                                Join First + Middle + Last
-                            </label>
+                            {[
+                                { k: 'standard', label: 'Standard (1 person / row)' },
+                                { k: 'wide_team', label: 'Wide Team Columns (Leader + Members)' },
+                                { k: 'packed_team', label: 'Packed Team Cells (| ID | Email)' },
+                            ].map((m) => (
+                                <label key={m.k} style={radioLabelStyle}>
+                                    <input
+                                        type="radio"
+                                        checked={importConfig.importMode === m.k}
+                                        onChange={() => handleConfigChange({ importMode: m.k })}
+                                    />
+                                    {m.label}
+                                </label>
+                            ))}
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.75rem' }}>
-                            {nameMode === 'single' ? (
-                                <MapSelect
-                                    label="Full Name Column *"
-                                    value={mapping.fullNameCol}
-                                    headers={sheetHeaders}
-                                    onChange={(v) => handleMappingChange({ fullNameCol: v })}
-                                />
-                            ) : (
-                                <>
-                                    <MapSelect
-                                        label="First Name *"
-                                        value={mapping.firstNameCol}
-                                        headers={sheetHeaders}
-                                        onChange={(v) => handleMappingChange({ firstNameCol: v })}
-                                    />
-                                    <MapSelect
-                                        label="Middle Name (optional)"
-                                        value={mapping.middleNameCol}
-                                        headers={sheetHeaders}
-                                        allowEmpty
-                                        onChange={(v) => handleMappingChange({ middleNameCol: v })}
-                                    />
-                                    <MapSelect
-                                        label="Last Name"
-                                        value={mapping.lastNameCol}
-                                        headers={sheetHeaders}
-                                        allowEmpty
-                                        onChange={(v) => handleMappingChange({ lastNameCol: v })}
-                                    />
-                                </>
-                            )}
+                        {importConfig.importMode === 'standard' && (
+                            <>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                    <label style={radioLabelStyle}>
+                                        <input
+                                            type="radio"
+                                            checked={importConfig.nameMode === 'single'}
+                                            onChange={() => handleConfigChange({ nameMode: 'single' })}
+                                        />
+                                        Single Name Column
+                                    </label>
+                                    <label style={radioLabelStyle}>
+                                        <input
+                                            type="radio"
+                                            checked={importConfig.nameMode === 'split'}
+                                            onChange={() => handleConfigChange({ nameMode: 'split' })}
+                                        />
+                                        Join First + Middle + Last
+                                    </label>
+                                </div>
 
-                            <MapSelect
-                                label="Email Column"
-                                value={mapping.emailCol}
-                                headers={sheetHeaders}
-                                allowEmpty
-                                onChange={(v) => handleMappingChange({ emailCol: v })}
-                            />
-                            <MapSelect
-                                label="Position Column (if any)"
-                                value={mapping.positionCol}
-                                headers={sheetHeaders}
-                                allowEmpty
-                                emptyLabel={`Default (${defaultPosition || 'Participation'})`}
-                                onChange={(v) => handleMappingChange({ positionCol: v })}
-                            />
-                        </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.75rem' }}>
+                                    {importConfig.nameMode === 'single' ? (
+                                        <MapSelect
+                                            label="Full Name Column *"
+                                            value={importConfig.fullNameCol}
+                                            headers={sheetHeaders}
+                                            onChange={(v) => handleConfigChange({ fullNameCol: v })}
+                                        />
+                                    ) : (
+                                        <>
+                                            <MapSelect
+                                                label="First Name *"
+                                                value={importConfig.firstNameCol}
+                                                headers={sheetHeaders}
+                                                onChange={(v) => handleConfigChange({ firstNameCol: v })}
+                                            />
+                                            <MapSelect
+                                                label="Middle Name (optional)"
+                                                value={importConfig.middleNameCol}
+                                                headers={sheetHeaders}
+                                                allowEmpty
+                                                onChange={(v) => handleConfigChange({ middleNameCol: v })}
+                                            />
+                                            <MapSelect
+                                                label="Last Name"
+                                                value={importConfig.lastNameCol}
+                                                headers={sheetHeaders}
+                                                allowEmpty
+                                                onChange={(v) => handleConfigChange({ lastNameCol: v })}
+                                            />
+                                        </>
+                                    )}
+
+                                    <MapSelect
+                                        label="Email Column"
+                                        value={importConfig.emailCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        onChange={(v) => handleConfigChange({ emailCol: v })}
+                                    />
+                                    <MapSelect
+                                        label="Team Name (optional)"
+                                        value={importConfig.teamCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        onChange={(v) => handleConfigChange({ teamCol: v })}
+                                    />
+                                    <MapSelect
+                                        label="Role (Leader / Member)"
+                                        value={importConfig.roleCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        onChange={(v) => handleConfigChange({ roleCol: v })}
+                                    />
+                                    <MapSelect
+                                        label="Position Column (if any)"
+                                        value={importConfig.positionCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        emptyLabel={`Default (${defaultPosition || 'Participation'})`}
+                                        onChange={(v) => handleConfigChange({ positionCol: v })}
+                                    />
+                                </div>
+                            </>
+                        )}
+
+                        {importConfig.importMode === 'wide_team' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '0.75rem' }}>
+                                    <MapSelect
+                                        label="Team Name Column"
+                                        value={importConfig.teamCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        onChange={(v) => handleConfigChange({ teamCol: v })}
+                                    />
+                                    <MapSelect
+                                        label="Position Column (if any)"
+                                        value={importConfig.positionCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        emptyLabel={`Default (${defaultPosition || 'Participation'})`}
+                                        onChange={(v) => handleConfigChange({ positionCol: v })}
+                                    />
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>
+                                    {(importConfig.wideSlots || []).map((slot, idx) => (
+                                        <div
+                                            key={slot.key}
+                                            style={{
+                                                padding: '0.65rem',
+                                                borderRadius: ADMIN_TOKENS.radiusControl,
+                                                background: ADMIN_TOKENS.surfaceAlt,
+                                                border: `1px solid ${ADMIN_TOKENS.border}`,
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                gap: '0.45rem',
+                                            }}
+                                        >
+                                            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: ADMIN_TOKENS.accent }}>
+                                                {slot.role} Slot
+                                            </div>
+                                            <MapSelect
+                                                label="Name Column"
+                                                value={slot.nameCol}
+                                                headers={sheetHeaders}
+                                                allowEmpty
+                                                onChange={(v) => handleWideSlotChange(idx, { nameCol: v })}
+                                            />
+                                            <MapSelect
+                                                label="Email Column (optional)"
+                                                value={slot.emailCol}
+                                                headers={sheetHeaders}
+                                                allowEmpty
+                                                emptyLabel="-- Missing (uses Leader email) --"
+                                                onChange={(v) => handleWideSlotChange(idx, { emailCol: v })}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {importConfig.importMode === 'packed_team' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '0.75rem' }}>
+                                    <MapSelect
+                                        label="Team Name Column"
+                                        value={importConfig.teamCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        onChange={(v) => handleConfigChange({ teamCol: v })}
+                                    />
+                                    <MapSelect
+                                        label="Position Column (if any)"
+                                        value={importConfig.positionCol}
+                                        headers={sheetHeaders}
+                                        allowEmpty
+                                        emptyLabel={`Default (${defaultPosition || 'Participation'})`}
+                                        onChange={(v) => handleConfigChange({ positionCol: v })}
+                                    />
+                                </div>
+                                <div>
+                                    <div style={{ fontSize: '0.78rem', color: ADMIN_TOKENS.textMuted, fontWeight: 600, marginBottom: '0.4rem' }}>
+                                        Columns containing packed member info (<code>Name | ID: ... | Email: ...</code>):
+                                    </div>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                                        {sheetHeaders.map((h) => {
+                                            const selected = (importConfig.packedCols || []).includes(h);
+                                            return (
+                                                <button
+                                                    key={h}
+                                                    type="button"
+                                                    onClick={() => togglePackedCol(h)}
+                                                    style={{
+                                                        padding: '0.3rem 0.65rem',
+                                                        borderRadius: ADMIN_TOKENS.radiusControl,
+                                                        border: selected ? `1px solid ${ADMIN_TOKENS.accent}` : `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                                        background: selected ? ADMIN_TOKENS.accent : ADMIN_TOKENS.surfaceAlt,
+                                                        color: selected ? ADMIN_TOKENS.accentText : ADMIN_TOKENS.textMuted,
+                                                        fontSize: '0.78rem',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer',
+                                                    }}
+                                                >
+                                                    {selected ? '✓ ' : ''}{h}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -406,12 +555,12 @@ export default function SpreadsheetImporter({
                     <div style={{
                         marginTop: '1rem',
                         padding: '1rem',
-                        borderRadius: '10px',
-                        background: 'rgba(251, 191, 36, 0.08)',
-                        border: '1px solid rgba(251, 191, 36, 0.3)',
+                        borderRadius: ADMIN_TOKENS.radiusCard,
+                        background: ADMIN_TOKENS.surfaceAlt,
+                        border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
                     }}>
                         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.6rem' }}>
-                            <strong style={{ color: '#fbbf24', fontSize: '0.9rem' }}>Bulk-mark students as:</strong>
+                            <strong style={{ color: ADMIN_TOKENS.accent, fontSize: '0.9rem' }}>Bulk-mark students or teams as:</strong>
                             <select
                                 value={quickAssignPosition}
                                 onChange={(e) => setQuickAssignPosition(e.target.value)}
@@ -426,7 +575,7 @@ export default function SpreadsheetImporter({
                             rows={3}
                             value={quickAssignInput}
                             onChange={(e) => setQuickAssignInput(e.target.value)}
-                            placeholder="Paste student names or emails (one per line or comma-separated)..."
+                            placeholder="Paste student names, emails, or exact Team Names (one per line or comma-separated)..."
                             style={{ ...inputDarkStyle, width: '100%', marginBottom: '0.6rem', resize: 'vertical' }}
                         />
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -451,25 +600,30 @@ export default function SpreadsheetImporter({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                 }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
-                        <Badge bg="rgba(255,255,255,0.1)" color="#fff" text={`${preflight.summary.total} Recipients`} />
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', fontSize: '0.84rem', fontVariantNumeric: 'tabular-nums' }}>
+                        <span style={{ color: ADMIN_TOKENS.text, fontWeight: 600 }}>
+                            {preflight.summary.total} Recipients
+                        </span>
                         {preflight.summary.errors > 0 && (
-                            <Badge bg="rgba(239,68,68,0.2)" color="#fca5a5" text={`${preflight.summary.errors} Blocking Errors`} />
+                            <Badge color={ADMIN_TOKENS.danger} text={`${preflight.summary.errors} Blocking Errors`} />
+                        )}
+                        {preflight.summary.routedToLeader > 0 && (
+                            <Badge color={ADMIN_TOKENS.info} text={`${preflight.summary.routedToLeader} Routed via Leader Email`} />
                         )}
                         {preflight.summary.messyNames > 0 && (
-                            <Badge bg="rgba(245,158,11,0.2)" color="#fcd34d" text={`${preflight.summary.messyNames} Messy Names`} />
+                            <Badge color={ADMIN_TOKENS.warning} text={`${preflight.summary.messyNames} Messy Names`} />
                         )}
                         {preflight.summary.longNames > 0 && (
-                            <Badge bg="rgba(245,158,11,0.2)" color="#fcd34d" text={`${preflight.summary.longNames} Long Names`} />
+                            <Badge color={ADMIN_TOKENS.warning} text={`${preflight.summary.longNames} Long Names`} />
                         )}
                         {preflight.summary.duplicateEmails > 0 && (
-                            <Badge bg="rgba(245,158,11,0.2)" color="#fcd34d" text={`${preflight.summary.duplicateEmails} Duplicate Emails`} />
+                            <Badge color={ADMIN_TOKENS.warning} text={`${preflight.summary.duplicateEmails} Duplicate Emails`} />
                         )}
                         {preflight.summary.duplicateNames > 0 && (
-                            <Badge bg="rgba(245,158,11,0.2)" color="#fcd34d" text={`${preflight.summary.duplicateNames} Duplicate Names`} />
+                            <Badge color={ADMIN_TOKENS.warning} text={`${preflight.summary.duplicateNames} Duplicate Names`} />
                         )}
                         {preflight.canIssue && preflight.summary.warnings === 0 && (
-                            <Badge bg="rgba(34,197,94,0.2)" color="#86efac" text="All checks passed!" />
+                            <span style={{ color: ADMIN_TOKENS.success, fontWeight: 600 }}>· All checks passed</span>
                         )}
                     </div>
 
@@ -489,12 +643,12 @@ export default function SpreadsheetImporter({
                 <div style={panelStyle}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between', marginBottom: '0.9rem' }}>
                         <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '340px' }}>
-                            <Search size={15} color="rgba(255,255,255,0.45)" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                            <Search size={15} color={ADMIN_TOKENS.textDim} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search name, email, position..."
+                                placeholder={hasTeamData ? 'Search name, team, email, position...' : 'Search name, email, position...'}
                                 style={{ ...inputDarkStyle, width: '100%', paddingLeft: '2rem' }}
                             />
                         </div>
@@ -511,11 +665,12 @@ export default function SpreadsheetImporter({
                                     onClick={() => setFilterMode(tab.k)}
                                     style={{
                                         padding: '0.4rem 0.75rem',
-                                        borderRadius: '8px',
-                                        border: filterMode === tab.k ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.12)',
-                                        background: filterMode === tab.k ? 'rgba(251,191,36,0.15)' : 'rgba(255,255,255,0.04)',
-                                        color: filterMode === tab.k ? '#fbbf24' : 'rgba(255,255,255,0.75)',
+                                        borderRadius: ADMIN_TOKENS.radiusControl,
+                                        border: filterMode === tab.k ? `1px solid ${ADMIN_TOKENS.accent}` : `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                        background: filterMode === tab.k ? ADMIN_TOKENS.accent : ADMIN_TOKENS.surfaceAlt,
+                                        color: filterMode === tab.k ? ADMIN_TOKENS.accentText : ADMIN_TOKENS.textMuted,
                                         fontSize: '0.82rem',
+                                        fontWeight: filterMode === tab.k ? 600 : 500,
                                         cursor: 'pointer',
                                     }}
                                 >
@@ -528,9 +683,10 @@ export default function SpreadsheetImporter({
                     <div style={{ overflowX: 'auto', maxHeight: '440px', overflowY: 'auto' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem' }}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)', textAlign: 'left' }}>
+                                <tr style={{ borderBottom: `1px solid ${ADMIN_TOKENS.borderStrong}`, color: ADMIN_TOKENS.textMuted, textAlign: 'left' }}>
                                     <th style={thStyle}>#</th>
                                     <th style={thStyle}>Recipient Name</th>
+                                    {hasTeamData && <th style={thStyle}>Team / Role</th>}
                                     <th style={thStyle}>Email</th>
                                     <th style={thStyle}>Position</th>
                                     <th style={thStyle}>Preflight Status</th>
@@ -539,7 +695,7 @@ export default function SpreadsheetImporter({
                             </thead>
                             <tbody>
                                 {visibleRows.map(({ row, idx, check }) => (
-                                    <tr key={row._localId} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                                    <tr key={row._localId} style={{ borderBottom: `1px solid ${ADMIN_TOKENS.border}` }}>
                                         <td style={tdStyle}>{idx + 1}</td>
                                         <td style={tdStyle}>
                                             <input
@@ -550,14 +706,37 @@ export default function SpreadsheetImporter({
                                                 style={{ ...inputDarkStyle, width: '100%', minWidth: '180px' }}
                                             />
                                         </td>
+                                        {hasTeamData && (
+                                            <td style={tdStyle}>
+                                                {row.extra_data?.team_name ? (
+                                                    <div>
+                                                        <div style={{ fontWeight: 600, fontSize: '0.82rem', color: ADMIN_TOKENS.text }}>
+                                                            {row.extra_data.team_name}
+                                                        </div>
+                                                        {row.extra_data.role && (
+                                                            <div style={{ fontSize: '0.73rem', color: ADMIN_TOKENS.textDim }}>
+                                                                {row.extra_data.role}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <span style={{ color: ADMIN_TOKENS.textDim }}>—</span>
+                                                )}
+                                            </td>
+                                        )}
                                         <td style={tdStyle}>
                                             <input
                                                 type="email"
                                                 value={row.recipient_email}
                                                 onChange={(e) => handleUpdateRow(row._localId, { recipient_email: e.target.value })}
-                                                placeholder="student@apsit.edu.in"
+                                                placeholder={row.extra_data?.leader_email ? `Via Leader: ${row.extra_data.leader_email}` : 'student@apsit.edu.in'}
                                                 style={{ ...inputDarkStyle, width: '100%', minWidth: '190px' }}
                                             />
+                                            {!row.recipient_email && row.extra_data?.leader_email && (
+                                                <div style={{ fontSize: '0.72rem', color: ADMIN_TOKENS.info, marginTop: '0.2rem' }}>
+                                                    Via Leader: {row.extra_data.leader_email}
+                                                </div>
+                                            )}
                                         </td>
                                         <td style={tdStyle}>
                                             <select
@@ -572,17 +751,17 @@ export default function SpreadsheetImporter({
                                         </td>
                                         <td style={tdStyle}>
                                             {check?.errors?.length > 0 ? (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#fca5a5', fontSize: '0.78rem' }}>
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: ADMIN_TOKENS.danger, fontSize: '0.78rem' }}>
                                                     <AlertCircle size={14} />
                                                     {check.errors[0]}
                                                 </span>
                                             ) : check?.warnings?.length > 0 ? (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#fcd34d', fontSize: '0.78rem' }}>
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: ADMIN_TOKENS.warning, fontSize: '0.78rem' }}>
                                                     <AlertTriangle size={14} />
                                                     {check.warnings[0]}
                                                 </span>
                                             ) : (
-                                                <span style={{ color: '#86efac', fontSize: '0.78rem' }}>Ready</span>
+                                                <span style={{ color: ADMIN_TOKENS.success, fontSize: '0.78rem' }}>Ready</span>
                                             )}
                                         </td>
                                         <td style={tdStyle}>
@@ -598,7 +777,7 @@ export default function SpreadsheetImporter({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleDeleteRow(row._localId)}
-                                                    style={{ ...iconBtnStyle, color: '#fca5a5' }}
+                                                    style={{ ...iconBtnStyle, color: ADMIN_TOKENS.danger }}
                                                     title="Remove row"
                                                 >
                                                     <Trash2 size={14} />
@@ -619,7 +798,7 @@ export default function SpreadsheetImporter({
 function MapSelect({ label, value, headers, onChange, allowEmpty = false, emptyLabel = '-- None --' }) {
     return (
         <div>
-            <label style={{ display: 'block', color: 'rgba(255,255,255,0.65)', fontSize: '0.76rem', marginBottom: '0.25rem' }}>
+            <label style={{ display: 'block', color: ADMIN_TOKENS.textMuted, fontSize: '0.76rem', marginBottom: '0.25rem' }}>
                 {label}
             </label>
             <select
@@ -636,12 +815,13 @@ function MapSelect({ label, value, headers, onChange, allowEmpty = false, emptyL
     );
 }
 
-function Badge({ bg, color, text }) {
+function Badge({ color, text }) {
     return (
         <span style={{
-            padding: '0.3rem 0.65rem',
-            borderRadius: '999px',
-            background: bg,
+            padding: '0.22rem 0.55rem',
+            borderRadius: ADMIN_TOKENS.radiusControl,
+            background: ADMIN_TOKENS.surfaceAlt,
+            border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
             color,
             fontSize: '0.78rem',
             fontWeight: 600,
@@ -652,70 +832,35 @@ function Badge({ bg, color, text }) {
 }
 
 const panelStyle = {
-    background: 'rgba(255, 255, 255, 0.05)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    borderRadius: '14px',
+    ...adminCardStyle,
     padding: '1.1rem',
 };
 
 const inputDarkStyle = {
-    background: 'rgba(15, 23, 42, 0.75)',
-    border: '1px solid rgba(255, 255, 255, 0.15)',
-    borderRadius: '8px',
-    color: '#fff',
+    ...adminInputStyle,
+    width: 'auto',
     padding: '0.45rem 0.65rem',
     fontSize: '0.84rem',
-    outline: 'none',
-    boxSizing: 'border-box',
 };
 
 const radioLabelStyle = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '0.4rem',
-    color: 'rgba(255,255,255,0.85)',
+    color: ADMIN_TOKENS.text,
     fontSize: '0.84rem',
     cursor: 'pointer',
 };
 
-const goldBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.55rem 1rem',
-    borderRadius: '9px',
-    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-    color: '#0f172a',
-    fontWeight: 700,
-    fontSize: '0.86rem',
-    cursor: 'pointer',
-    border: 'none',
-};
+const goldBtnStyle = adminPrimaryBtnStyle;
 
-const secondaryBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.4rem',
-    padding: '0.5rem 0.85rem',
-    borderRadius: '9px',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff',
-    fontSize: '0.84rem',
-    fontWeight: 600,
-    cursor: 'pointer',
-};
+const secondaryBtnStyle = adminSecondaryBtnStyle;
 
 const thStyle = { padding: '0.6rem 0.5rem', fontWeight: 600, whiteSpace: 'nowrap' };
 const tdStyle = { padding: '0.5rem', verticalAlign: 'middle' };
 
 const iconBtnStyle = {
-    padding: '0.4rem',
-    borderRadius: '7px',
-    border: '1px solid rgba(255,255,255,0.14)',
-    background: 'rgba(255,255,255,0.06)',
-    color: '#fff',
-    cursor: 'pointer',
-    display: 'inline-flex',
-    alignItems: 'center',
+    ...adminIconBtnStyle,
+    width: '30px',
+    height: '30px',
 };

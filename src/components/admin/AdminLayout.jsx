@@ -1,13 +1,15 @@
 "use client";
 import { AuthProvider } from '@/context/AuthContext';
 import AdminHeader from '@/components/admin/AdminHeader';
+import { ADMIN_TOKENS } from '@/components/admin/adminTheme';
 
 export default function AdminLayout({ children }) {
     return (
         <AuthProvider>
             <div style={{
                 minHeight: '100vh',
-                background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)'
+                background: ADMIN_TOKENS.bg,
+                color: ADMIN_TOKENS.text,
             }}>
                 <AdminHeader />
                 <main>

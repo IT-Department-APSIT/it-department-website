@@ -2,25 +2,21 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { 
-    Users, 
-    Mail,
-    ArrowLeft
-} from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { ADMIN_TOKENS, adminBackBtnStyle, adminCardStyle } from '@/components/admin/adminTheme';
 
 function ManageAdminsContent() {
     const { loading } = useAuth();
     const [admins, setAdmins] = useState([]);
     const [loadingAdmins, setLoadingAdmins] = useState(true);
 
-    // Fetch all admins from auth users API
     useEffect(() => {
         async function fetchAdmins() {
             try {
                 const response = await fetch('/api/admin/users');
                 const data = await response.json();
-                
+
                 if (response.ok) {
                     setAdmins(data.admins || []);
                 }
@@ -39,15 +35,15 @@ function ManageAdminsContent() {
                 minHeight: 'calc(100vh - 70px)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
             }}>
                 <div style={{
-                    width: '40px',
-                    height: '40px',
-                    border: '3px solid rgba(255, 255, 255, 0.1)',
-                    borderTopColor: '#fbbf24',
+                    width: '32px',
+                    height: '32px',
+                    border: `3px solid ${ADMIN_TOKENS.border}`,
+                    borderTopColor: ADMIN_TOKENS.accent,
                     borderRadius: '50%',
-                    animation: 'spin 0.8s linear infinite'
+                    animation: 'spin 0.8s linear infinite',
                 }} />
                 <style jsx>{`
                     @keyframes spin {
@@ -59,119 +55,59 @@ function ManageAdminsContent() {
     }
 
     return (
-        <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
-            {/* Header */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                marginBottom: '2rem'
-            }}>
-                <Link
-                    href="/admin"
-                    style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '40px',
-                        height: '40px',
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '10px',
-                        color: '#fff',
-                        textDecoration: 'none'
-                    }}
-                >
-                    <ArrowLeft size={20} />
+        <div style={{ padding: '2rem', maxWidth: '780px', margin: '0 auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginBottom: '1.75rem' }}>
+                <Link href="/admin" style={adminBackBtnStyle}>
+                    <ArrowLeft size={18} />
                 </Link>
                 <div>
-                    <h1 style={{
-                        fontSize: '1.75rem',
-                        fontWeight: '700',
-                        color: '#fff',
-                        margin: 0
-                    }}>
-                        Admin Accounts
+                    <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>
+                        Admin accounts
                     </h1>
-                    <p style={{
-                        color: 'rgba(255, 255, 255, 0.5)',
-                        fontSize: '0.9rem',
-                        margin: '0.25rem 0 0'
-                    }}>
+                    <p style={{ color: ADMIN_TOKENS.textMuted, fontSize: '0.88rem', margin: '0.2rem 0 0', fontVariantNumeric: 'tabular-nums' }}>
                         {admins.length} admin{admins.length !== 1 ? 's' : ''} with access
                     </p>
                 </div>
             </div>
 
-            {/* Admins List */}
-            <div style={{
-                background: 'rgba(255, 255, 255, 0.03)',
-                borderRadius: '16px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                overflow: 'hidden'
-            }}>
-                {/* Table Header */}
+            <div style={{ ...adminCardStyle, padding: 0, overflow: 'hidden' }}>
                 <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '1rem',
-                    padding: '1rem 1.5rem',
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
+                    padding: '0.85rem 1.25rem',
+                    background: ADMIN_TOKENS.surfaceAlt,
+                    borderBottom: `1px solid ${ADMIN_TOKENS.border}`,
+                    color: ADMIN_TOKENS.textMuted,
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
                 }}>
-                    <Users size={18} color="#fbbf24" />
-                    <span style={{ 
-                        color: 'rgba(255, 255, 255, 0.5)', 
-                        fontSize: '0.85rem', 
-                        fontWeight: '600', 
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px'
-                    }}>
-                        Admin Email Addresses
-                    </span>
+                    Email address
                 </div>
 
-                {/* Admin Rows */}
                 {admins.map((adminUser, index) => (
                     <div
                         key={adminUser.id}
                         style={{
                             display: 'flex',
                             alignItems: 'center',
+                            justifyContent: 'space-between',
                             gap: '1rem',
-                            padding: '1rem 1.5rem',
-                            borderBottom: index < admins.length - 1 ? '1px solid rgba(255, 255, 255, 0.05)' : 'none',
+                            padding: '0.9rem 1.25rem',
+                            borderBottom: index < admins.length - 1 ? `1px solid ${ADMIN_TOKENS.border}` : 'none',
+                            fontSize: '0.94rem',
+                            fontWeight: 500,
+                            wordBreak: 'break-all',
                         }}
                     >
-                        <div style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0
-                        }}>
-                            <Mail size={18} color="#1a1a2e" />
-                        </div>
-                        <div style={{
-                            color: '#fff',
-                            fontSize: '1rem',
-                            fontWeight: '500',
-                            wordBreak: 'break-all'
-                        }}>
-                            {adminUser.email}
-                        </div>
+                        <span>{adminUser.email}</span>
+                        {adminUser.created_at && (
+                            <span style={{ color: ADMIN_TOKENS.textDim, fontSize: '0.8rem', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                                Added {new Date(adminUser.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                        )}
                     </div>
                 ))}
 
                 {admins.length === 0 && (
-                    <div style={{
-                        padding: '3rem',
-                        textAlign: 'center',
-                        color: 'rgba(255, 255, 255, 0.5)'
-                    }}>
+                    <div style={{ padding: '2.5rem', textAlign: 'center', color: ADMIN_TOKENS.textMuted }}>
                         No admins found.
                     </div>
                 )}

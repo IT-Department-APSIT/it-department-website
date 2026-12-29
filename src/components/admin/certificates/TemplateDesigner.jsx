@@ -25,13 +25,20 @@ import {
     cloneDefaultLayout,
 } from '@/lib/certificates/constants';
 import { compressTemplateImage, ensureFontsLoaded } from '@/lib/certificates/renderer';
+import {
+    ADMIN_TOKENS,
+    adminCardStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+} from '@/components/admin/adminTheme';
 
 const ELEMENT_META = [
-    { key: 'nameBox', label: 'Name', icon: Type, color: '#fbbf24', isText: true },
-    { key: 'qrBox', label: 'QR Code', icon: QrCode, color: '#38bdf8', isText: false },
-    { key: 'idBox', label: 'Cert ID', icon: Hash, color: '#34d399', isText: true },
-    { key: 'positionBox', label: 'Position', icon: Award, color: '#f472b6', isText: true },
-    { key: 'dateBox', label: 'Date', icon: Calendar, color: '#a78bfa', isText: true },
+    { key: 'nameBox', label: 'Name', icon: Type, color: '#b45309', isText: true },
+    { key: 'qrBox', label: 'QR Code', icon: QrCode, color: '#0284c7', isText: false },
+    { key: 'idBox', label: 'Cert ID', icon: Hash, color: '#059669', isText: true },
+    { key: 'positionBox', label: 'Position', icon: Award, color: '#db2777', isText: true },
+    { key: 'dateBox', label: 'Date', icon: Calendar, color: '#7c3aed', isText: true },
 ];
 
 export default function TemplateDesigner({
@@ -552,7 +559,7 @@ export default function TemplateDesigner({
             <div style={panelStyle}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-                        <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem', fontWeight: 600 }}>
+                        <span style={{ color: ADMIN_TOKENS.textMuted, fontSize: '0.85rem', fontWeight: 600 }}>
                             Position Designs:
                         </span>
                         {positions.map((pos) => {
@@ -568,10 +575,10 @@ export default function TemplateDesigner({
                                         alignItems: 'center',
                                         gap: '0.4rem',
                                         padding: '0.45rem 0.85rem',
-                                        borderRadius: '9px',
-                                        border: isActive ? '1px solid #fbbf24' : '1px solid rgba(255,255,255,0.15)',
-                                        background: isActive ? 'rgba(251,191,36,0.18)' : 'rgba(255,255,255,0.05)',
-                                        color: isActive ? '#fbbf24' : '#fff',
+                                        borderRadius: ADMIN_TOKENS.radiusControl,
+                                        border: isActive ? `1px solid ${ADMIN_TOKENS.accent}` : `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                        background: isActive ? ADMIN_TOKENS.accent : ADMIN_TOKENS.surfaceAlt,
+                                        color: isActive ? ADMIN_TOKENS.accentText : ADMIN_TOKENS.text,
                                         fontSize: '0.85rem',
                                         fontWeight: 600,
                                         cursor: 'pointer',
@@ -581,7 +588,7 @@ export default function TemplateDesigner({
                                         width: 8,
                                         height: 8,
                                         borderRadius: '50%',
-                                        background: hasImg ? '#34d399' : '#f87171',
+                                        background: hasImg ? ADMIN_TOKENS.success : ADMIN_TOKENS.danger,
                                     }} />
                                     {pos}
                                 </button>
@@ -616,7 +623,7 @@ export default function TemplateDesigner({
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
                         {presets.length > 0 && (
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                                <FolderOpen size={15} color="#fbbf24" />
+                                <FolderOpen size={15} color={ADMIN_TOKENS.accent} />
                                 <select
                                     defaultValue=""
                                     onChange={(e) => {
@@ -689,7 +696,7 @@ export default function TemplateDesigner({
                                 style={secondaryDarkBtnStyle}
                                 title="Same Canva artwork is used across all positions; copies this image and all box placements to every position"
                             >
-                                <Layers size={15} color="#fbbf24" />
+                                <Layers size={15} color={ADMIN_TOKENS.accent} />
                                 Use This Design &amp; Layout for All Positions
                             </button>
                             <button
@@ -698,14 +705,14 @@ export default function TemplateDesigner({
                                 style={secondaryDarkBtnStyle}
                                 title="Different Canva artworks per position; keeps each position's own artwork and copies only Name/QR/ID box placements and styles"
                             >
-                                <Copy size={15} color="#38bdf8" />
+                                <Copy size={15} color={ADMIN_TOKENS.info} />
                                 Copy Box Positions &amp; Styles Only
                             </button>
                         </>
                     )}
 
                     {activeTemplate?.image_url && (
-                        <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.8rem', marginLeft: 'auto' }}>
+                        <span style={{ color: ADMIN_TOKENS.textDim, fontSize: '0.8rem', marginLeft: 'auto' }}>
                             Native size: {activeTemplate.image_width} × {activeTemplate.image_height}px
                         </span>
                     )}
@@ -724,10 +731,10 @@ export default function TemplateDesigner({
                     <div style={panelStyle}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
-                                <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem' }}>
+                                <span style={{ color: ADMIN_TOKENS.textMuted, fontSize: '0.85rem' }}>
                                     Drag boxes to move; drag corner handle to resize.
                                 </span>
-                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: 'rgba(255,255,255,0.72)', cursor: 'pointer' }}>
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: ADMIN_TOKENS.textMuted, cursor: 'pointer' }}>
                                     <input
                                         type="checkbox"
                                         checked={snapEnabled}
@@ -753,9 +760,9 @@ export default function TemplateDesigner({
                                 aspectRatio: `${activeTemplate.image_width} / ${activeTemplate.image_height}`,
                                 userSelect: 'none',
                                 overflow: 'hidden',
-                                borderRadius: '10px',
-                                border: '1px solid rgba(255,255,255,0.15)',
-                                background: '#0f172a',
+                                borderRadius: ADMIN_TOKENS.radiusCard,
+                                border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                background: '#e2e8f0',
                             }}
                         >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -922,7 +929,7 @@ export default function TemplateDesigner({
                                                 borderRadius: '3px',
                                                 background: color,
                                                 cursor: 'nwse-resize',
-                                                border: '1px solid #0f172a',
+                                                border: `1px solid ${ADMIN_TOKENS.surface}`,
                                             }}
                                         />
                                     </div>
@@ -933,7 +940,7 @@ export default function TemplateDesigner({
 
                     {/* Right: Element Inspector */}
                     <div style={panelStyle}>
-                        <h3 style={{ color: '#fff', fontSize: '0.98rem', fontWeight: 600, margin: '0 0 0.75rem' }}>
+                        <h3 style={{ color: ADMIN_TOKENS.text, fontSize: '0.98rem', fontWeight: 600, margin: '0 0 0.75rem' }}>
                             Elements & Styling
                         </h3>
 
@@ -951,13 +958,13 @@ export default function TemplateDesigner({
                                             alignItems: 'center',
                                             justifyContent: 'space-between',
                                             padding: '0.5rem 0.65rem',
-                                            borderRadius: '8px',
-                                            background: isSel ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)',
-                                            border: isSel ? `1px solid ${color}` : '1px solid rgba(255,255,255,0.08)',
+                                            borderRadius: ADMIN_TOKENS.radiusControl,
+                                            background: isSel ? ADMIN_TOKENS.surfaceAlt : ADMIN_TOKENS.surface,
+                                            border: isSel ? `1px solid ${color}` : `1px solid ${ADMIN_TOKENS.border}`,
                                             cursor: 'pointer',
                                         }}
                                     >
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fff', fontSize: '0.85rem', fontWeight: 500 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: ADMIN_TOKENS.text, fontSize: '0.85rem', fontWeight: 500 }}>
                                             <Icon size={15} color={color} />
                                             {label}
                                         </div>
@@ -978,13 +985,13 @@ export default function TemplateDesigner({
                         {selectedMeta && (
                             <div style={{
                                 paddingTop: '0.85rem',
-                                borderTop: '1px solid rgba(255,255,255,0.1)',
+                                borderTop: `1px solid ${ADMIN_TOKENS.border}`,
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: '0.7rem',
                             }}>
-                                <div style={{ color: selectedMeta.color, fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase' }}>
-                                    {selectedMeta.label} Settings
+                                <div style={{ color: selectedMeta.color, fontSize: '0.84rem', fontWeight: 600 }}>
+                                    {selectedMeta.label} settings
                                 </div>
 
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
@@ -1086,11 +1093,11 @@ export default function TemplateDesigner({
                                                             onClick={() => updateBox(selectedBoxKey, { align: v })}
                                                             style={{
                                                                 flex: 1,
-                                                                height: '36px',
-                                                                borderRadius: '7px',
-                                                                border: '1px solid rgba(255,255,255,0.15)',
-                                                                background: selectedBox.align === v ? '#fbbf24' : 'rgba(255,255,255,0.06)',
-                                                                color: selectedBox.align === v ? '#0f172a' : '#fff',
+                                                                height: '34px',
+                                                                borderRadius: ADMIN_TOKENS.radiusControl,
+                                                                border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                                                background: selectedBox.align === v ? ADMIN_TOKENS.accent : ADMIN_TOKENS.surfaceAlt,
+                                                                color: selectedBox.align === v ? ADMIN_TOKENS.accentText : ADMIN_TOKENS.text,
                                                                 display: 'flex',
                                                                 alignItems: 'center',
                                                                 justifyContent: 'center',
@@ -1105,7 +1112,7 @@ export default function TemplateDesigner({
                                         </div>
 
                                         {selectedBoxKey === 'nameBox' && (
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'rgba(255,255,255,0.8)', fontSize: '0.82rem' }}>
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: ADMIN_TOKENS.text, fontSize: '0.82rem' }}>
                                                 <input
                                                     type="checkbox"
                                                     checked={selectedBox.autoShrink !== false}
@@ -1160,11 +1167,11 @@ export default function TemplateDesigner({
                     padding: '3rem 1.5rem',
                     borderStyle: 'dashed',
                 }}>
-                    <Upload size={38} color="#fbbf24" style={{ marginBottom: '0.75rem' }} />
-                    <h3 style={{ color: '#fff', fontSize: '1.1rem', margin: '0 0 0.4rem' }}>
+                    <Upload size={38} color={ADMIN_TOKENS.accent} style={{ marginBottom: '0.75rem' }} />
+                    <h3 style={{ color: ADMIN_TOKENS.text, fontSize: '1.1rem', margin: '0 0 0.4rem' }}>
                         No Canva design uploaded for &ldquo;{activePosition}&rdquo; yet
                     </h3>
-                    <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem', margin: '0 0 1rem' }}>
+                    <p style={{ color: ADMIN_TOKENS.textMuted, fontSize: '0.9rem', margin: '0 0 1rem' }}>
                         Upload your exported Canva PNG or JPG above, or apply another position&apos;s design if they share the same artwork.
                     </p>
                 </div>
@@ -1174,65 +1181,35 @@ export default function TemplateDesigner({
 }
 
 const panelStyle = {
-    background: 'rgba(255, 255, 255, 0.05)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    borderRadius: '14px',
+    ...adminCardStyle,
     padding: '1.1rem',
 };
 
 const inputDarkStyle = {
-    background: 'rgba(15, 23, 42, 0.75)',
-    border: '1px solid rgba(255, 255, 255, 0.15)',
-    borderRadius: '8px',
-    color: '#fff',
+    ...adminInputStyle,
+    width: 'auto',
     padding: '0.45rem 0.65rem',
-    fontSize: '0.85rem',
-    outline: 'none',
-    boxSizing: 'border-box',
+    fontSize: '0.84rem',
 };
 
 const smallLabelStyle = {
     display: 'block',
-    color: 'rgba(255,255,255,0.65)',
-    fontSize: '0.75rem',
+    color: ADMIN_TOKENS.textMuted,
+    fontSize: '0.76rem',
     marginBottom: '0.25rem',
 };
 
-const goldBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.55rem 1rem',
-    borderRadius: '9px',
-    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-    color: '#0f172a',
-    fontWeight: 700,
-    fontSize: '0.86rem',
-    cursor: 'pointer',
-    border: 'none',
-};
+const goldBtnStyle = adminPrimaryBtnStyle;
 
-const secondaryDarkBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.4rem',
-    padding: '0.5rem 0.85rem',
-    borderRadius: '9px',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff',
-    fontSize: '0.84rem',
-    fontWeight: 600,
-    cursor: 'pointer',
-};
+const secondaryDarkBtnStyle = adminSecondaryBtnStyle;
 
 const smallIconBtnStyle = {
     width: '32px',
     height: '32px',
-    borderRadius: '8px',
-    border: '1px solid rgba(255,255,255,0.18)',
-    background: 'rgba(251,191,36,0.2)',
-    color: '#fbbf24',
+    borderRadius: ADMIN_TOKENS.radiusControl,
+    border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+    background: ADMIN_TOKENS.surfaceAlt,
+    color: ADMIN_TOKENS.accent,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',

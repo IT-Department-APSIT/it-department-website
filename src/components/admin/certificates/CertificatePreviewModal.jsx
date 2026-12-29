@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { renderCertificateToCanvas } from '@/lib/certificates/renderer';
+import { ADMIN_TOKENS, adminIconBtnStyle, adminSecondaryBtnStyle } from '@/components/admin/adminTheme';
 
 export default function CertificatePreviewModal({
     open,
@@ -73,8 +74,7 @@ export default function CertificatePreviewModal({
             style={{
                 position: 'fixed',
                 inset: 0,
-                background: 'rgba(0,0,0,0.78)',
-                backdropFilter: 'blur(4px)',
+                background: 'rgba(0,0,0,0.72)',
                 zIndex: 1000,
                 display: 'flex',
                 alignItems: 'center',
@@ -87,11 +87,11 @@ export default function CertificatePreviewModal({
                 style={{
                     width: '100%',
                     maxWidth: '900px',
-                    background: '#16213e',
-                    border: '1px solid rgba(255,255,255,0.14)',
-                    borderRadius: '16px',
+                    background: ADMIN_TOKENS.surface,
+                    border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                    borderRadius: ADMIN_TOKENS.radiusCard,
                     padding: '1.25rem',
-                    color: '#fff',
+                    color: ADMIN_TOKENS.text,
                 }}
             >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
@@ -99,34 +99,25 @@ export default function CertificatePreviewModal({
                         <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>
                             {current.recipient_name || 'Unnamed Recipient'} ({current.position})
                         </div>
-                        <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.6)' }}>
-                            Sample {index + 1} of {samples.length} {current.label ? `• ${current.label}` : ''}
+                        <div style={{ fontSize: '0.82rem', color: ADMIN_TOKENS.textMuted, fontVariantNumeric: 'tabular-nums' }}>
+                            Sample {index + 1} of {samples.length} {current.label ? `· ${current.label}` : ''}
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: '8px',
-                            border: '1px solid rgba(255,255,255,0.15)',
-                            background: 'rgba(255,255,255,0.08)',
-                            color: '#fff',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                        }}
-                    >
+                    <button type="button" onClick={onClose} style={adminIconBtnStyle} aria-label="Close preview">
                         <X size={18} />
                     </button>
                 </div>
 
                 {errMsg ? (
-                    <div style={{ padding: '2rem', textAlign: 'center', color: '#fca5a5' }}>{errMsg}</div>
+                    <div style={{ padding: '2rem', textAlign: 'center', color: ADMIN_TOKENS.danger }}>{errMsg}</div>
                 ) : (
-                    <div style={{ position: 'relative', background: '#0f172a', borderRadius: '10px', overflow: 'hidden' }}>
+                    <div style={{
+                        position: 'relative',
+                        background: ADMIN_TOKENS.surfaceInput,
+                        border: `1px solid ${ADMIN_TOKENS.border}`,
+                        borderRadius: ADMIN_TOKENS.radiusControl,
+                        overflow: 'hidden',
+                    }}>
                         <canvas
                             ref={canvasRef}
                             style={{ width: '100%', height: 'auto', display: 'block', maxHeight: '70vh', objectFit: 'contain' }}
@@ -135,7 +126,7 @@ export default function CertificatePreviewModal({
                             <div style={{
                                 position: 'absolute',
                                 inset: 0,
-                                background: 'rgba(15,23,42,0.55)',
+                                background: 'rgba(15,23,42,0.65)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -171,13 +162,6 @@ export default function CertificatePreviewModal({
 }
 
 const navBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.35rem',
+    ...adminSecondaryBtnStyle,
     padding: '0.45rem 0.9rem',
-    borderRadius: '8px',
-    border: '1px solid rgba(255,255,255,0.16)',
-    background: 'rgba(255,255,255,0.08)',
-    color: '#fff',
-    cursor: 'pointer',
 };

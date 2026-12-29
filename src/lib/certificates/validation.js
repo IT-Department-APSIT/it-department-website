@@ -22,12 +22,15 @@ const LOWERCASE_PARTICLES = new Set(['de', 'da', 'do', 'dos', 'van', 'von', 'bin
 
 export function normalizeWhitespace(value) {
     return String(value ?? '')
+        .replace(/[\u2018\u2019]/g, "'")
         .replace(/\s+/g, ' ')
         .trim();
 }
 
 export function toSmartTitleCase(name) {
-    const clean = normalizeWhitespace(name);
+    const clean = normalizeWhitespace(name)
+        .replace(/\s*-\s*/g, '-')
+        .replace(/\s*'\s*/g, "'");
     if (!clean) return '';
 
     return clean
@@ -37,13 +40,18 @@ export function toSmartTitleCase(name) {
             if (index > 0 && LOWERCASE_PARTICLES.has(lower)) {
                 return lower;
             }
-            // Preserve hyphenated names (e.g. Jean-Luc) and dots (e.g. A.P. or S.K.)
+            // Preserve hyphenated names (Jean-Luc), apostrophes (D'Souza), and dotted initials (A.P. / S.K.)
             return word
                 .split('-')
                 .map((part) => {
                     if (!part) return part;
-                    if (/^[a-z]\.$/i.test(part)) return part.toUpperCase();
-                    return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+                    if (/^(?:[a-z]\.)+$/i.test(part)) return part.toUpperCase();
+                    return part
+                        .split("'")
+                        .map((seg) =>
+                            seg ? seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase() : seg
+                        )
+                        .join("'");
                 })
                 .join('-');
         })
@@ -105,6 +113,8 @@ export function isMessyName(name) {
             reasons.push('ALL CAPS');
         } else if (lettersOnly === lettersOnly.toLowerCase()) {
             reasons.push('all lowercase');
+        } else if (/\b[A-Z]{2,}[a-z]+\b/.test(clean)) {
+            reasons.push('Mixed capitalization');
         }
     }
 
@@ -191,11 +201,14 @@ export function runPreflightValidation({
         duplicateNames: 0,
         invalidEmails: 0,
         missingDesigns: 0,
+        routedToLeader: 0,
     };
 
     rows.forEach((row, index) => {
         const cleanName = normalizeWhitespace(row.recipient_name);
         const cleanEmail = normalizeWhitespace(row.recipient_email).toLowerCase();
+        const leaderEmail = normalizeWhitespace(row?.extra_data?.leader_email).toLowerCase();
+        const hasValidLeaderEmail = Boolean(leaderEmail && validateEmailAddress(leaderEmail).valid);
         const position = normalizeWhitespace(row.position) || 'Participation';
         const template = templatesByPosition[position];
 
@@ -228,11 +241,14 @@ export function runPreflightValidation({
             }
         }
 
-        // 3. Email checks
+        // 3. Email checks (with Team Leader email fallback)
         if (cleanEmail) {
             const emailCheck = validateEmailAddress(cleanEmail);
             if (!emailCheck.valid) {
-                if (requireEmail) {
+                if (hasValidLeaderEmail) {
+                    warnings.push(`Invalid student email ("${cleanEmail}") — will send to Leader (${leaderEmail})`);
+                    summary.routedToLeader += 1;
+                } else if (requireEmail) {
                     errors.push(emailCheck.reason);
                 } else {
                     warnings.push(emailCheck.reason);
@@ -242,14 +258,19 @@ export function runPreflightValidation({
                 warnings.push(emailCheck.warning);
             }
 
-            if (emailSeen.has(cleanEmail)) {
-                warnings.push(`Duplicate email (also row #${emailSeen.get(cleanEmail) + 1})`);
-                summary.duplicateEmails += 1;
-            } else {
-                emailSeen.set(cleanEmail, index);
+            if (emailCheck.valid) {
+                if (emailSeen.has(cleanEmail)) {
+                    warnings.push(`Duplicate email (also row #${emailSeen.get(cleanEmail) + 1})`);
+                    summary.duplicateEmails += 1;
+                } else {
+                    emailSeen.set(cleanEmail, index);
+                }
             }
+        } else if (hasValidLeaderEmail) {
+            summary.routedToLeader += 1;
+            warnings.push(`No student email — will send to Leader (${leaderEmail})`);
         } else if (requireEmail) {
-            errors.push('Email missing (required for sending)');
+            errors.push('Email missing (no student or leader email)');
             summary.invalidEmails += 1;
         }
 

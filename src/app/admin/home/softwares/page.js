@@ -3,6 +3,15 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Plus, Trash2, Edit2, ArrowLeft, X, Code, ExternalLink } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import {
+    ADMIN_TOKENS,
+    adminCardStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+    adminDangerBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 export default function AdminDepartmentSoftwaresPage() {
     const [softwares, setSoftwares] = useState([]);
@@ -158,110 +167,76 @@ export default function AdminDepartmentSoftwaresPage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-            padding: '2rem'
+            background: ADMIN_TOKENS.bg,
+            color: ADMIN_TOKENS.text,
+            padding: '2rem',
         }}>
             <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-                {/* Header */}
-                <div style={{ marginBottom: '2rem' }}>
+                <div style={{ marginBottom: '1.75rem' }}>
                     <Link
                         href="/admin/home"
                         style={{
-                            color: '#fbbf24',
+                            color: ADMIN_TOKENS.accent,
                             textDecoration: 'none',
-                            fontSize: '1rem',
+                            fontSize: '0.9rem',
+                            fontWeight: 500,
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.5rem',
-                            marginBottom: '1rem'
+                            gap: '0.45rem',
+                            marginBottom: '0.85rem',
                         }}
                     >
-                        <ArrowLeft size={18} /> Back to Home Management
+                        <ArrowLeft size={16} /> Back to Home Management
                     </Link>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>
-                            <h1 style={{
-                                fontSize: '2rem',
-                                fontWeight: '700',
-                                color: '#fff',
-                                margin: 0
-                            }}>
+                            <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>
                                 Department Created Softwares
                             </h1>
-                            <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '0.5rem' }}>
+                            <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.35rem', fontSize: '0.92rem' }}>
                                 Showcase projects developed by the department
                             </p>
                         </div>
                         {!showForm && (
-                            <button
-                                onClick={() => setShowForm(true)}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.5rem',
-                                    padding: '0.75rem 1.5rem',
-                                    background: '#fbbf24',
-                                    color: '#1a1a2e',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                <Plus size={18} /> Add Software
+                            <button onClick={() => setShowForm(true)} style={adminPrimaryBtnStyle}>
+                                <Plus size={16} /> Add Software
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Message */}
                 {message.text && (
                     <div style={{
-                        padding: '1rem',
-                        borderRadius: '8px',
-                        marginBottom: '1.5rem',
-                        background: message.type === 'error'
-                            ? 'rgba(239, 68, 68, 0.2)'
-                            : 'rgba(34, 197, 94, 0.2)',
-                        border: `1px solid ${message.type === 'error' ? '#ef4444' : '#22c55e'}`,
-                        color: message.type === 'error' ? '#fca5a5' : '#86efac'
+                        ...adminStatusBannerStyle(message.type === 'error' ? 'error' : 'success'),
+                        marginBottom: '1.25rem',
                     }}>
-                        {message.text}
+                        <span>
+                            <strong style={{ color: message.type === 'error' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success }}>
+                                {message.type === 'error' ? 'Error:' : 'Done:'}
+                            </strong>{' '}
+                            {message.text}
+                        </span>
                     </div>
                 )}
 
-                {/* Form */}
                 {showForm && (
-                    <div style={{
-                        background: 'rgba(255,255,255,0.05)',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        padding: '2rem',
-                        marginBottom: '2rem'
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                            <h2 style={{ color: '#fff', margin: 0, fontSize: '1.5rem' }}>
+                    <div style={{ ...adminCardStyle, padding: '1.5rem', marginBottom: '1.75rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>
                                 {formData.id ? 'Edit Software' : 'Add New Software'}
                             </h2>
                             <button
                                 onClick={resetForm}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: 'rgba(255,255,255,0.6)',
-                                    cursor: 'pointer',
-                                    padding: '0.5rem'
-                                }}
+                                style={{ background: 'transparent', border: 'none', color: ADMIN_TOKENS.textMuted, cursor: 'pointer', padding: '0.35rem' }}
                             >
-                                <X size={24} />
+                                <X size={20} />
                             </button>
                         </div>
 
                         <form onSubmit={handleSubmit}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                {/* Project Name */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                                 <div>
-                                    <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                    <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                         Project Name *
                                     </label>
                                     <input
@@ -270,21 +245,12 @@ export default function AdminDepartmentSoftwaresPage() {
                                         onChange={(e) => setFormData(prev => ({ ...prev, project_name: e.target.value }))}
                                         placeholder="Enter project name"
                                         required
-                                        style={{
-                                            width: '100%',
-                                            padding: '0.75rem',
-                                            background: 'rgba(255,255,255,0.1)',
-                                            border: '1px solid rgba(255,255,255,0.2)',
-                                            borderRadius: '8px',
-                                            color: '#fff',
-                                            fontSize: '1rem'
-                                        }}
+                                        style={adminInputStyle}
                                     />
                                 </div>
 
-                                {/* Tagline */}
                                 <div>
-                                    <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                    <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                         Tagline
                                     </label>
                                     <input
@@ -292,21 +258,12 @@ export default function AdminDepartmentSoftwaresPage() {
                                         value={formData.tagline}
                                         onChange={(e) => setFormData(prev => ({ ...prev, tagline: e.target.value }))}
                                         placeholder="Enter tagline"
-                                        style={{
-                                            width: '100%',
-                                            padding: '0.75rem',
-                                            background: 'rgba(255,255,255,0.1)',
-                                            border: '1px solid rgba(255,255,255,0.2)',
-                                            borderRadius: '8px',
-                                            color: '#fff',
-                                            fontSize: '1rem'
-                                        }}
+                                        style={adminInputStyle}
                                     />
                                 </div>
 
-                                {/* Description */}
                                 <div>
-                                    <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                    <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                         Description
                                     </label>
                                     <textarea
@@ -314,22 +271,12 @@ export default function AdminDepartmentSoftwaresPage() {
                                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                                         placeholder="Enter description"
                                         rows={4}
-                                        style={{
-                                            width: '100%',
-                                            padding: '0.75rem',
-                                            background: 'rgba(255,255,255,0.1)',
-                                            border: '1px solid rgba(255,255,255,0.2)',
-                                            borderRadius: '8px',
-                                            color: '#fff',
-                                            fontSize: '1rem',
-                                            resize: 'vertical'
-                                        }}
+                                        style={{ ...adminInputStyle, resize: 'vertical' }}
                                     />
                                 </div>
 
-                                {/* Tech Stack */}
                                 <div>
-                                    <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                    <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                         Tech Stack (comma-separated)
                                     </label>
                                     <input
@@ -337,21 +284,12 @@ export default function AdminDepartmentSoftwaresPage() {
                                         value={formData.tech_stack}
                                         onChange={(e) => setFormData(prev => ({ ...prev, tech_stack: e.target.value }))}
                                         placeholder="React, Node.js, MongoDB, etc."
-                                        style={{
-                                            width: '100%',
-                                            padding: '0.75rem',
-                                            background: 'rgba(255,255,255,0.1)',
-                                            border: '1px solid rgba(255,255,255,0.2)',
-                                            borderRadius: '8px',
-                                            color: '#fff',
-                                            fontSize: '1rem'
-                                        }}
+                                        style={adminInputStyle}
                                     />
                                 </div>
 
-                                {/* Live Project Link */}
                                 <div>
-                                    <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                    <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                         Live Project Link
                                     </label>
                                     <input
@@ -359,117 +297,64 @@ export default function AdminDepartmentSoftwaresPage() {
                                         value={formData.live_link}
                                         onChange={(e) => setFormData(prev => ({ ...prev, live_link: e.target.value }))}
                                         placeholder="https://your-project-url.com"
-                                        style={{
-                                            width: '100%',
-                                            padding: '0.75rem',
-                                            background: 'rgba(255,255,255,0.1)',
-                                            border: '1px solid rgba(255,255,255,0.2)',
-                                            borderRadius: '8px',
-                                            color: '#fff',
-                                            fontSize: '1rem'
-                                        }}
+                                        style={adminInputStyle}
                                     />
-                                    <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.75rem', marginTop: '0.25rem' }}>
-                                        Optional. Add the URL of the deployed project to show a &quot;Live&quot; button.
+                                    <p style={{ color: ADMIN_TOKENS.textDim, fontSize: '0.78rem', marginTop: '0.3rem', marginBottom: 0 }}>
+                                        Optional. Add the URL of the deployed project to show a &quot;Live&quot; link.
                                     </p>
                                 </div>
 
-                                {/* Team Members */}
                                 <div>
-                                    <label style={{ color: '#fff', display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
+                                    <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: 500, fontSize: '0.88rem', color: ADMIN_TOKENS.textMuted }}>
                                         Team Members (up to 4)
                                     </label>
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
                                         <input
                                             type="text"
                                             value={formData.team_member_1}
                                             onChange={(e) => setFormData(prev => ({ ...prev, team_member_1: e.target.value }))}
                                             placeholder="Team Member 1"
-                                            style={{
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                         <input
                                             type="text"
                                             value={formData.team_member_2}
                                             onChange={(e) => setFormData(prev => ({ ...prev, team_member_2: e.target.value }))}
                                             placeholder="Team Member 2"
-                                            style={{
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                         <input
                                             type="text"
                                             value={formData.team_member_3}
                                             onChange={(e) => setFormData(prev => ({ ...prev, team_member_3: e.target.value }))}
                                             placeholder="Team Member 3"
-                                            style={{
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                         <input
                                             type="text"
                                             value={formData.team_member_4}
                                             onChange={(e) => setFormData(prev => ({ ...prev, team_member_4: e.target.value }))}
                                             placeholder="Team Member 4"
-                                            style={{
-                                                padding: '0.75rem',
-                                                background: 'rgba(255,255,255,0.1)',
-                                                border: '1px solid rgba(255,255,255,0.2)',
-                                                borderRadius: '8px',
-                                                color: '#fff',
-                                                fontSize: '1rem'
-                                            }}
+                                            style={adminInputStyle}
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
+                            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem' }}>
                                 <button
                                     type="submit"
                                     disabled={saving}
                                     style={{
-                                        padding: '0.75rem 2rem',
-                                        background: '#fbbf24',
-                                        color: '#1a1a2e',
-                                        border: 'none',
-                                        borderRadius: '8px',
-                                        fontWeight: '600',
+                                        ...adminPrimaryBtnStyle,
+                                        padding: '0.65rem 1.5rem',
                                         cursor: saving ? 'not-allowed' : 'pointer',
-                                        opacity: saving ? 0.7 : 1
+                                        opacity: saving ? 0.65 : 1,
                                     }}
                                 >
                                     {saving ? 'Saving...' : (formData.id ? 'Update' : 'Add')}
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={resetForm}
-                                    style={{
-                                        padding: '0.75rem 2rem',
-                                        background: 'transparent',
-                                        color: 'rgba(255,255,255,0.6)',
-                                        border: '1px solid rgba(255,255,255,0.2)',
-                                        borderRadius: '8px',
-                                        fontWeight: '600',
-                                        cursor: 'pointer'
-                                    }}
-                                >
+                                <button type="button" onClick={resetForm} style={adminSecondaryBtnStyle}>
                                     Cancel
                                 </button>
                             </div>
@@ -477,51 +362,32 @@ export default function AdminDepartmentSoftwaresPage() {
                     </div>
                 )}
 
-                {/* Software List */}
                 {loading ? (
-                    <div style={{
-                        color: 'rgba(255,255,255,0.6)',
-                        textAlign: 'center',
-                        padding: '4rem'
-                    }}>
+                    <div style={{ color: ADMIN_TOKENS.textMuted, textAlign: 'center', padding: '3.5rem' }}>
                         Loading softwares...
                     </div>
                 ) : softwares.length === 0 ? (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: '4rem',
-                        background: 'rgba(255,255,255,0.05)',
-                        borderRadius: '16px',
-                        border: '2px dashed rgba(255,255,255,0.2)'
-                    }}>
-                        <Code size={64} color="rgba(255,255,255,0.3)" />
-                        <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '1rem' }}>
-                            No softwares yet. Add your first project!
+                    <div style={{ ...adminCardStyle, textAlign: 'center', padding: '3.5rem', borderStyle: 'dashed' }}>
+                        <Code size={36} color={ADMIN_TOKENS.textDim} />
+                        <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.75rem', marginBottom: 0 }}>
+                            No softwares yet. Add your first project.
                         </p>
                     </div>
                 ) : (
                     <div style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-                        gap: '1.5rem'
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))',
+                        gap: '1.25rem',
                     }}>
                         {softwares.map((software) => (
                             <div
                                 key={software.id}
-                                style={{
-                                    background: 'rgba(255,255,255,0.05)',
-                                    borderRadius: '12px',
-                                    border: '1px solid rgba(255,255,255,0.1)',
-                                    padding: '1.5rem',
-                                    transition: 'transform 0.2s'
-                                }}
+                                style={{ ...adminCardStyle, display: 'flex', flexDirection: 'column' }}
                             >
-                                <h3 style={{
-                                    color: '#fff',
-                                    margin: '0 0 0.5rem 0',
-                                    fontSize: '1.25rem'
-                                }}>
-                                    {software.project_name}
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                                    <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>
+                                        {software.project_name}
+                                    </h3>
                                     {software.live_link && (
                                         <a
                                             href={software.live_link}
@@ -531,123 +397,64 @@ export default function AdminDepartmentSoftwaresPage() {
                                             style={{
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
-                                                gap: '0.25rem',
-                                                padding: '0.2rem 0.6rem',
-                                                background: 'rgba(34, 197, 94, 0.2)',
-                                                border: '1px solid rgba(34, 197, 94, 0.5)',
-                                                borderRadius: '12px',
-                                                color: '#22c55e',
-                                                fontSize: '0.7rem',
-                                                fontWeight: '600',
+                                                gap: '0.3rem',
+                                                padding: '0.2rem 0.55rem',
+                                                background: ADMIN_TOKENS.surfaceAlt,
+                                                border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                                                borderRadius: ADMIN_TOKENS.radiusControl,
+                                                color: ADMIN_TOKENS.success,
+                                                fontSize: '0.76rem',
+                                                fontWeight: 600,
                                                 textDecoration: 'none',
-                                                marginLeft: '0.5rem',
-                                                verticalAlign: 'middle'
                                             }}
                                         >
-                                            <ExternalLink size={10} /> Live
+                                            <ExternalLink size={11} /> Live
                                         </a>
                                     )}
-                                </h3>
+                                </div>
                                 {software.tagline && (
-                                    <p style={{
-                                        color: '#fbbf24',
-                                        margin: '0 0 1rem 0',
-                                        fontSize: '0.9rem',
-                                        fontStyle: 'italic'
-                                    }}>
+                                    <p style={{ color: ADMIN_TOKENS.accent, margin: '0 0 0.65rem', fontSize: '0.88rem', fontWeight: 500 }}>
                                         {software.tagline}
                                     </p>
                                 )}
                                 {software.description && (
-                                    <p style={{
-                                        color: 'rgba(255,255,255,0.6)',
-                                        margin: '0 0 1rem 0',
-                                        fontSize: '0.9rem',
-                                        lineHeight: '1.5'
-                                    }}>
+                                    <p style={{ color: ADMIN_TOKENS.textMuted, margin: '0 0 0.85rem', fontSize: '0.88rem', lineHeight: 1.5 }}>
                                         {software.description}
                                     </p>
                                 )}
                                 {software.tech_stack && software.tech_stack.length > 0 && (
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <div style={{
-                                            display: 'flex',
-                                            flexWrap: 'wrap',
-                                            gap: '0.5rem'
-                                        }}>
-                                            {software.tech_stack.map((tech, idx) => (
-                                                <span
-                                                    key={idx}
-                                                    style={{
-                                                        padding: '0.25rem 0.75rem',
-                                                        background: 'rgba(251, 191, 36, 0.2)',
-                                                        border: '1px solid rgba(251, 191, 36, 0.4)',
-                                                        borderRadius: '12px',
-                                                        color: '#fbbf24',
-                                                        fontSize: '0.75rem'
-                                                    }}
-                                                >
-                                                    {tech}
-                                                </span>
-                                            ))}
-                                        </div>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.85rem' }}>
+                                        {software.tech_stack.map((tech, idx) => (
+                                            <span
+                                                key={idx}
+                                                style={{
+                                                    padding: '0.2rem 0.55rem',
+                                                    background: ADMIN_TOKENS.surfaceAlt,
+                                                    border: `1px solid ${ADMIN_TOKENS.border}`,
+                                                    borderRadius: ADMIN_TOKENS.radiusControl,
+                                                    color: ADMIN_TOKENS.textMuted,
+                                                    fontSize: '0.76rem',
+                                                    fontWeight: 500,
+                                                }}
+                                            >
+                                                {tech}
+                                            </span>
+                                        ))}
                                     </div>
                                 )}
                                 {(software.team_member_1 || software.team_member_2 || software.team_member_3 || software.team_member_4) && (
-                                    <div style={{ marginBottom: '1rem' }}>
-                                        <p style={{
-                                            color: 'rgba(255,255,255,0.4)',
-                                            fontSize: '0.75rem',
-                                            margin: '0 0 0.5rem 0',
-                                            textTransform: 'uppercase',
-                                            letterSpacing: '0.05em'
-                                        }}>
-                                            Team
-                                        </p>
-                                        <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem' }}>
-                                            {[software.team_member_1, software.team_member_2, software.team_member_3, software.team_member_4]
-                                                .filter(Boolean)
-                                                .join(', ')}
-                                        </div>
+                                    <div style={{ marginBottom: '1rem', fontSize: '0.84rem', color: ADMIN_TOKENS.textMuted }}>
+                                        <span style={{ color: ADMIN_TOKENS.textDim, fontWeight: 500 }}>Team: </span>
+                                        {[software.team_member_1, software.team_member_2, software.team_member_3, software.team_member_4]
+                                            .filter(Boolean)
+                                            .join(', ')}
                                     </div>
                                 )}
-                                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
-                                    <button
-                                        onClick={() => handleEdit(software)}
-                                        style={{
-                                            flex: 1,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '0.5rem',
-                                            padding: '0.5rem',
-                                            background: 'rgba(59, 130, 246, 0.2)',
-                                            border: '1px solid #3b82f6',
-                                            borderRadius: '6px',
-                                            color: '#60a5fa',
-                                            cursor: 'pointer',
-                                            fontSize: '0.875rem'
-                                        }}
-                                    >
+                                <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto' }}>
+                                    <button onClick={() => handleEdit(software)} style={{ ...adminSecondaryBtnStyle, flex: 1 }}>
                                         <Edit2 size={14} /> Edit
                                     </button>
-                                    <button
-                                        onClick={() => handleDelete(software)}
-                                        style={{
-                                            flex: 1,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '0.5rem',
-                                            padding: '0.5rem',
-                                            background: 'rgba(239, 68, 68, 0.2)',
-                                            border: '1px solid #ef4444',
-                                            borderRadius: '6px',
-                                            color: '#f87171',
-                                            cursor: 'pointer',
-                                            fontSize: '0.875rem'
-                                        }}
-                                    >
+                                    <button onClick={() => handleDelete(software)} style={{ ...adminDangerBtnStyle, flex: 1 }}>
                                         <Trash2 size={14} /> Delete
                                     </button>
                                 </div>

@@ -8,12 +8,10 @@ import {
     Download,
     Copy,
     Check,
-    Award,
-    Calendar,
-    Building2,
-    ShieldCheck,
     Search,
-    RefreshCw,
+    Building2,
+    Flag,
+    Calendar,
 } from 'lucide-react';
 import {
     renderCertificateToCanvas,
@@ -22,6 +20,27 @@ import {
     buildCertificateFilename,
     triggerBlobDownload,
 } from '@/lib/certificates/renderer';
+
+function PedestalIcon({ size = 15, color = 'currentColor' }) {
+    return (
+        <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={color}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            style={{ flexShrink: 0 }}
+        >
+            <rect x="2" y="13" width="6" height="8" rx="1" />
+            <rect x="9" y="7" width="6" height="14" rx="1" />
+            <rect x="16" y="16" width="6" height="5" rx="1" />
+        </svg>
+    );
+}
 
 export default function VerifyCertificateClient({ data, requestedCode }) {
     const canvasRef = useRef(null);
@@ -120,176 +139,172 @@ export default function VerifyCertificateClient({ data, requestedCode }) {
     if (!data) {
         return (
             <div style={pageWrapStyle}>
-                <div style={cardStyle}>
-                    <div style={{
-                        width: 68,
-                        height: 68,
-                        borderRadius: '50%',
-                        background: '#fee2e2',
-                        color: '#dc2626',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        margin: '0 auto 1.25rem',
-                    }}>
-                        <XCircle size={36} />
+                <div style={{ ...cardStyle, maxWidth: '520px', margin: '0 auto', padding: '2rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#b91c1c', fontWeight: 600, fontSize: '0.92rem', marginBottom: '0.5rem' }}>
+                        <XCircle size={19} />
+                        Not found in registry
                     </div>
-                    <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0f172a', textAlign: 'center', marginBottom: '0.5rem' }}>
-                        Certificate Not Found
+                    <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.5rem' }}>
+                        Certificate not found
                     </h1>
-                    <p style={{ color: '#475569', textAlign: 'center', marginBottom: '1.5rem' }}>
-                        No certificate matching ID <strong>{requestedCode}</strong> exists in the IT Department registry.
-                        Please check the ID and try again.
+                    <p style={{ color: '#475569', lineHeight: 1.55, margin: '0 0 1.5rem' }}>
+                        No certificate matching ID <code style={{ fontFamily: 'monospace', color: '#0f172a' }}>{requestedCode}</code> exists in the IT Department registry.
                     </p>
-                    <div style={{ textAlign: 'center' }}>
-                        <Link href="/verify" style={primaryBtnStyle}>
-                            <Search size={18} />
-                            Verify Another Certificate
-                        </Link>
-                    </div>
+                    <Link href="/verify" style={primaryBtnStyle}>
+                        <Search size={16} />
+                        Verify another certificate
+                    </Link>
                 </div>
             </div>
         );
     }
 
+    const issuerLabel = batch?.issuer_name || 'Department of Information Technology, APSIT';
+
     return (
         <div style={pageWrapStyle}>
-            <div style={{ width: '100%', maxWidth: '960px', margin: '0 auto' }}>
-                {/* Status Banner */}
-                <div style={{
-                    ...cardStyle,
-                    borderTop: `6px solid ${isRevoked ? '#dc2626' : '#16a34a'}`,
-                    marginBottom: '1.5rem',
-                }}>
+            <div style={{ width: '100%', maxWidth: '920px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                {/* Verification Credential Card */}
+                <section style={{ ...cardStyle, padding: '1.75rem' }}>
+                    {/* Top Status + Copyable Cert ID Row */}
                     <div style={{
                         display: 'flex',
                         flexWrap: 'wrap',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: '1rem',
-                        paddingBottom: '1.25rem',
-                        borderBottom: '1px solid #e2e8f0',
-                        marginBottom: '1.5rem',
+                        gap: '0.75rem',
+                        marginBottom: '0.75rem',
                     }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-                            <div style={{
-                                width: 52,
-                                height: 52,
-                                borderRadius: '14px',
-                                background: isRevoked ? '#fee2e2' : '#dcfce7',
-                                color: isRevoked ? '#dc2626' : '#16a34a',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                flexShrink: 0,
-                            }}>
-                                {isRevoked ? <XCircle size={30} /> : <CheckCircle2 size={30} />}
-                            </div>
-                            <div>
-                                <div style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.4rem',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 700,
-                                    letterSpacing: '0.06em',
-                                    textTransform: 'uppercase',
-                                    color: isRevoked ? '#b91c1c' : '#15803d',
-                                }}>
-                                    <ShieldCheck size={15} />
-                                    {isRevoked ? 'Certificate Revoked' : 'Official Verified Certificate'}
-                                </div>
-                                <h1 style={{ fontSize: '1.65rem', fontWeight: 700, color: '#0f172a', margin: '0.15rem 0 0' }}>
-                                    {cert.recipient_name}
-                                </h1>
-                            </div>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            fontSize: '0.88rem',
+                            fontWeight: 600,
+                            color: isRevoked ? '#b91c1c' : '#15803d',
+                        }}>
+                            {isRevoked ? <XCircle size={17} /> : <CheckCircle2 size={17} />}
+                            <span>{isRevoked ? 'Certificate revoked' : 'Verified certificate'}</span>
                             {cert.version > 1 && (
-                                <span style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.35rem',
-                                    padding: '0.35rem 0.75rem',
-                                    borderRadius: '999px',
-                                    background: '#eff6ff',
-                                    color: '#1d4ed8',
-                                    fontSize: '0.8rem',
-                                    fontWeight: 600,
-                                }}>
-                                    <RefreshCw size={13} />
-                                    Updated (v{cert.version})
+                                <span style={{ color: '#64748b', fontWeight: 500, fontSize: '0.82rem' }}>
+                                    · Updated v{cert.version}
                                 </span>
                             )}
-                            <button
-                                type="button"
-                                onClick={handleCopyId}
-                                style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.4rem',
-                                    padding: '0.45rem 0.85rem',
-                                    borderRadius: '10px',
-                                    border: '1px solid #cbd5e1',
-                                    background: '#f8fafc',
-                                    color: '#0f172a',
-                                    fontFamily: 'monospace',
-                                    fontSize: '0.88rem',
-                                    fontWeight: 600,
-                                    cursor: 'pointer',
-                                }}
-                            >
-                                {cert.cert_code}
-                                {copied ? <Check size={15} color="#16a34a" /> : <Copy size={15} color="#64748b" />}
-                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleCopyId}
+                            title="Copy certificate ID"
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.45rem',
+                                padding: '0.35rem 0.7rem',
+                                borderRadius: '6px',
+                                border: '1px solid #cbd5e1',
+                                background: '#f8fafc',
+                                color: '#1a365d',
+                                fontFamily: 'monospace',
+                                fontSize: '0.84rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                            }}
+                        >
+                            {cert.cert_code}
+                            {copied ? <Check size={14} color="#15803d" /> : <Copy size={14} color="#64748b" />}
+                        </button>
+                    </div>
+
+                    {/* Recipient Name + Compact Issuer Line */}
+                    <div style={{ marginBottom: '1.35rem' }}>
+                        <h1 style={{ fontSize: '2rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.4rem', lineHeight: 1.2 }}>
+                            {cert.recipient_name}
+                        </h1>
+                        <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.45rem',
+                            fontSize: '0.88rem',
+                            color: '#475569',
+                        }}>
+                            <Building2 size={15} color="#2c5282" style={{ flexShrink: 0 }} />
+                            <span>
+                                Issued by <strong style={{ color: '#0f172a', fontWeight: 600 }}>{issuerLabel}</strong>
+                            </span>
                         </div>
                     </div>
 
                     {isRevoked && (
                         <div style={{
-                            padding: '1rem 1.25rem',
-                            borderRadius: '12px',
-                            background: '#fef2f2',
-                            border: '1px solid #fecaca',
-                            color: '#991b1b',
-                            marginBottom: '1.25rem',
-                            fontSize: '0.95rem',
+                            marginBottom: '1.35rem',
+                            padding: '0.85rem 1rem',
+                            borderRadius: '6px',
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            borderLeft: '3px solid #dc2626',
+                            color: '#0f172a',
+                            fontSize: '0.92rem',
+                            lineHeight: 1.5,
                         }}>
-                            <strong>This certificate is no longer valid.</strong>
-                            {cert.revoked_reason && <> Reason: {cert.revoked_reason}</>}
+                            <strong style={{ color: '#b91c1c' }}>Revoked:</strong> This certificate is no longer valid.
+                            {cert.revoked_reason && <> Reason: {cert.revoked_reason}.</>}
                             {cert.revoked_at && <> (Revoked on {formatDate(cert.revoked_at)})</>}
                         </div>
                     )}
 
-                    {/* Verified Metadata Grid */}
-                    <div style={{
+                    {/* Structured 3-Column Event Summary Band */}
+                    <dl style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                        gap: '1rem',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                        gap: '1px',
+                        background: '#e2e8f0',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '6px',
+                        overflow: 'hidden',
+                        margin: 0,
                     }}>
-                        <DetailBox icon={<Award size={18} color="#1a365d" />} label="Event / Occasion" value={batch?.event_title || 'Department Event'} />
-                        <DetailBox icon={<ShieldCheck size={18} color="#b45309" />} label="Position / Award" value={cert.position} />
-                        <DetailBox icon={<Calendar size={18} color="#0369a1" />} label="Event Date" value={formatDate(batch?.event_date || cert.issued_at)} />
-                        <DetailBox icon={<Building2 size={18} color="#15803d" />} label="Issued By" value={batch?.issuer_name || 'Department of Information Technology, APSIT'} />
-                    </div>
+                        <div style={summaryCellStyle}>
+                            <dt style={summaryLabelStyle}>
+                                <Flag size={14} color="#2c5282" />
+                                Event
+                            </dt>
+                            <dd style={summaryValueStyle}>{batch?.event_title || 'Department Event'}</dd>
+                        </div>
+                        <div style={summaryCellStyle}>
+                            <dt style={summaryLabelStyle}>
+                                <PedestalIcon size={15} color="#2c5282" />
+                                Position
+                            </dt>
+                            <dd style={{ ...summaryValueStyle, color: '#2c5282' }}>{cert.position}</dd>
+                        </div>
+                        <div style={summaryCellStyle}>
+                            <dt style={summaryLabelStyle}>
+                                <Calendar size={14} color="#2c5282" />
+                                Event Date
+                            </dt>
+                            <dd style={{ ...summaryValueStyle, fontVariantNumeric: 'tabular-nums' }}>
+                                {formatDate(batch?.event_date || cert.issued_at)}
+                            </dd>
+                        </div>
+                    </dl>
 
                     {/* Download Actions */}
                     {isValid && template?.image_url && (
                         <div style={{
-                            marginTop: '1.5rem',
-                            paddingTop: '1.25rem',
+                            marginTop: '1.35rem',
+                            paddingTop: '1.15rem',
                             borderTop: '1px solid #e2e8f0',
                             display: 'flex',
                             flexWrap: 'wrap',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            gap: '1rem',
+                            gap: '0.85rem',
                         }}>
-                            <span style={{ color: '#475569', fontSize: '0.9rem' }}>
-                                Need a copy? Download your verified certificate directly:
-                            </span>
-                            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                            <div style={{ color: '#0f172a', fontWeight: 600, fontSize: '0.92rem' }}>
+                                Download your verified copy
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                                 {(batch?.output_format === 'png' || batch?.output_format === 'both' || !batch?.output_format) && (
                                     <button
                                         type="button"
@@ -297,7 +312,7 @@ export default function VerifyCertificateClient({ data, requestedCode }) {
                                         disabled={rendering || !renderedCanvas || Boolean(downloading)}
                                         style={secondaryBtnStyle}
                                     >
-                                        <Download size={17} />
+                                        <Download size={16} />
                                         {downloading === 'png' ? 'Preparing PNG...' : 'Download PNG'}
                                     </button>
                                 )}
@@ -308,31 +323,31 @@ export default function VerifyCertificateClient({ data, requestedCode }) {
                                         disabled={rendering || !renderedCanvas || Boolean(downloading)}
                                         style={primaryBtnStyle}
                                     >
-                                        <Download size={17} />
+                                        <Download size={16} />
                                         {downloading === 'pdf' ? 'Preparing PDF...' : 'Download PDF'}
                                     </button>
                                 )}
                             </div>
                         </div>
                     )}
-                </div>
+                </section>
 
-                {/* Live Certificate Preview */}
+                {/* Certificate Preview */}
                 {isValid && template?.image_url && (
-                    <div style={cardStyle}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                    <section style={{ ...cardStyle, padding: '1.5rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
                             <h2 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0f172a', margin: 0 }}>
-                                Certificate Preview
+                                Certificate preview
                             </h2>
                             {rendering && (
-                                <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Rendering high-res certificate...</span>
+                                <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Rendering...</span>
                             )}
                         </div>
                         {renderError ? (
-                            <p style={{ color: '#dc2626', fontSize: '0.9rem' }}>{renderError}</p>
+                            <p style={{ color: '#b91c1c', fontSize: '0.9rem', margin: 0 }}>{renderError}</p>
                         ) : (
                             <div style={{
-                                borderRadius: '12px',
+                                borderRadius: '6px',
                                 overflow: 'hidden',
                                 border: '1px solid #e2e8f0',
                                 background: '#f8fafc',
@@ -351,12 +366,12 @@ export default function VerifyCertificateClient({ data, requestedCode }) {
                                 />
                             </div>
                         )}
-                    </div>
+                    </section>
                 )}
 
-                <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+                <div style={{ textAlign: 'center' }}>
                     <Link href="/verify" style={{ color: '#1a365d', fontWeight: 600, fontSize: '0.9rem', textDecoration: 'none' }}>
-                        ← Verify another Certificate ID
+                        ← Verify another certificate
                     </Link>
                 </div>
             </div>
@@ -364,49 +379,52 @@ export default function VerifyCertificateClient({ data, requestedCode }) {
     );
 }
 
-function DetailBox({ icon, label, value }) {
-    return (
-        <div style={{
-            padding: '0.9rem 1rem',
-            borderRadius: '12px',
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
-        }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#64748b', fontSize: '0.78rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.35rem' }}>
-                {icon}
-                {label}
-            </div>
-            <div style={{ color: '#0f172a', fontWeight: 600, fontSize: '0.98rem', wordBreak: 'break-word' }}>
-                {value}
-            </div>
-        </div>
-    );
-}
-
 const pageWrapStyle = {
     minHeight: 'calc(100vh - 160px)',
-    background: '#f1f5f9',
+    background: '#f3f5f8',
     padding: '6.5rem 1.25rem 3.5rem',
 };
 
 const cardStyle = {
     background: '#ffffff',
-    borderRadius: '18px',
-    padding: '1.75rem',
-    boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
-    border: '1px solid #e2e8f0',
+    borderRadius: '10px',
+    border: '1px solid #cbd5e1',
+};
+
+const summaryCellStyle = {
+    background: '#f8fafc',
+    padding: '0.95rem 1.15rem',
+    margin: 0,
+};
+
+const summaryLabelStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem',
+    color: '#64748b',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    marginBottom: '0.35rem',
+};
+
+const summaryValueStyle = {
+    margin: 0,
+    color: '#0f172a',
+    fontWeight: 700,
+    fontSize: '1.02rem',
+    wordBreak: 'break-word',
 };
 
 const primaryBtnStyle = {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '0.5rem',
-    padding: '0.65rem 1.25rem',
-    borderRadius: '10px',
-    background: '#1a365d',
+    gap: '0.45rem',
+    padding: '0.6rem 1.15rem',
+    borderRadius: '6px',
+    background: '#2c5282',
     color: '#ffffff',
     fontWeight: 600,
-    fontSize: '0.92rem',
+    fontSize: '0.9rem',
     border: 'none',
     cursor: 'pointer',
     textDecoration: 'none',
@@ -415,13 +433,13 @@ const primaryBtnStyle = {
 const secondaryBtnStyle = {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '0.5rem',
-    padding: '0.65rem 1.25rem',
-    borderRadius: '10px',
+    gap: '0.45rem',
+    padding: '0.6rem 1.15rem',
+    borderRadius: '6px',
     background: '#ffffff',
-    color: '#1a365d',
+    color: '#0f172a',
     fontWeight: 600,
-    fontSize: '0.92rem',
+    fontSize: '0.9rem',
     border: '1px solid #cbd5e1',
     cursor: 'pointer',
     textDecoration: 'none',

@@ -1,104 +1,65 @@
 "use client";
 import Link from 'next/link';
-import { Folder, ArrowLeft } from 'lucide-react';
+import { Calendar, Award, ArrowLeft } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
+import { ADMIN_TOKENS, adminBackBtnStyle } from '@/components/admin/adminTheme';
 
 function EventsManagementContent() {
-    const folders = [
-        { name: 'Create/Manage Events', href: '/admin/events/events' },
-        { name: 'Certificate Generator', href: '/admin/certificates' },
+    const sections = [
+        { name: 'Create / Manage Events', description: 'Publish posters, dates, venues, and media galleries', href: '/admin/events/events', Icon: Calendar },
+        { name: 'Certificate Generator', description: 'Issue certificates for listed or standalone events', href: '/admin/certificates', Icon: Award },
     ];
 
     return (
-        <div style={{
-            padding: '2rem',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center'
-        }}>
-            <div style={{
-                width: '100%',
-                maxWidth: '900px',
-                marginBottom: '2rem'
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <Link
-                        href="/admin"
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '40px',
-                            height: '40px',
-                            background: 'rgba(255, 255, 255, 0.05)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            borderRadius: '10px',
-                            color: '#fff',
-                            textDecoration: 'none'
-                        }}
-                    >
-                        <ArrowLeft size={20} />
-                    </Link>
-                    <h1 style={{
-                        fontSize: '1.75rem',
-                        fontWeight: '700',
-                        color: '#fff',
-                        margin: 0
-                    }}>
-                        Events Management
-                    </h1>
-                </div>
+        <div style={{ padding: '2.5rem 2rem', maxWidth: '1160px', margin: '0 auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginBottom: '1.75rem' }}>
+                <Link href="/admin" style={adminBackBtnStyle}>
+                    <ArrowLeft size={18} />
+                </Link>
+                <h1 style={{ fontSize: '1.65rem', fontWeight: 700, margin: 0 }}>
+                    Events management
+                </h1>
             </div>
 
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-                gap: '2rem',
-                width: '100%',
-                maxWidth: '900px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: '1.25rem',
             }}>
-                {folders.map((folder) => (
+                {sections.map(({ name, description, href, Icon }) => (
                     <Link
-                        key={folder.name}
-                        href={folder.href}
+                        key={name}
+                        href={href}
                         style={{
                             display: 'flex',
                             flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '2.5rem 2rem',
-                            background: 'rgba(255, 255, 255, 0.05)',
-                            borderRadius: '16px',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            justifyContent: 'space-between',
+                            minHeight: '150px',
+                            gap: '0.5rem',
+                            padding: '1.65rem',
+                            background: ADMIN_TOKENS.surface,
+                            borderRadius: ADMIN_TOKENS.radiusCard,
+                            border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
                             textDecoration: 'none',
-                            transition: 'all 0.3s ease',
-                            cursor: 'pointer'
+                            color: ADMIN_TOKENS.text,
+                            transition: 'background-color 150ms ease, border-color 150ms ease',
                         }}
                         onMouseOver={(e) => {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-                            e.currentTarget.style.transform = 'translateY(-5px)';
-                            e.currentTarget.style.boxShadow = '0 10px 40px rgba(0, 0, 0, 0.3)';
+                            e.currentTarget.style.background = ADMIN_TOKENS.surfaceAlt;
+                            e.currentTarget.style.borderColor = ADMIN_TOKENS.accentHighlight;
                         }}
                         onMouseOut={(e) => {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                            e.currentTarget.style.transform = 'translateY(0)';
-                            e.currentTarget.style.boxShadow = 'none';
+                            e.currentTarget.style.background = ADMIN_TOKENS.surface;
+                            e.currentTarget.style.borderColor = ADMIN_TOKENS.borderStrong;
                         }}
                     >
-                        <Folder
-                            size={80}
-                            color="#fbbf24"
-                            fill="#fbbf24"
-                            style={{ marginBottom: '1rem' }}
-                        />
-                        <span style={{
-                            fontSize: '1.25rem',
-                            fontWeight: '600',
-                            color: '#fff',
-                            textAlign: 'center'
-                        }}>
-                            {folder.name}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                            <Icon size={20} color={ADMIN_TOKENS.accentHighlight} />
+                            <span style={{ fontSize: '1.08rem', fontWeight: 600 }}>{name}</span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.86rem', color: ADMIN_TOKENS.textMuted, lineHeight: 1.45 }}>
+                            {description}
+                        </p>
                     </Link>
                 ))}
             </div>

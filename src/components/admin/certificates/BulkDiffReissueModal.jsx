@@ -4,6 +4,13 @@ import { useState, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { X, Upload, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { normalizeWhitespace } from '@/lib/certificates/validation';
+import {
+    ADMIN_TOKENS,
+    adminIconBtnStyle,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+} from '@/components/admin/adminTheme';
 
 function guessCol(headers, patterns) {
     for (const pat of patterns) {
@@ -163,8 +170,7 @@ export default function BulkDiffReissueModal({
             style={{
                 position: 'fixed',
                 inset: 0,
-                background: 'rgba(0,0,0,0.78)',
-                backdropFilter: 'blur(4px)',
+                background: 'rgba(0,0,0,0.72)',
                 zIndex: 1000,
                 display: 'flex',
                 alignItems: 'center',
@@ -179,11 +185,11 @@ export default function BulkDiffReissueModal({
                     maxWidth: '820px',
                     maxHeight: '90vh',
                     overflowY: 'auto',
-                    background: '#16213e',
-                    border: '1px solid rgba(255,255,255,0.14)',
-                    borderRadius: '16px',
+                    background: ADMIN_TOKENS.surface,
+                    border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                    borderRadius: ADMIN_TOKENS.radiusCard,
                     padding: '1.5rem',
-                    color: '#fff',
+                    color: ADMIN_TOKENS.text,
                 }}
             >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
@@ -195,8 +201,8 @@ export default function BulkDiffReissueModal({
                     </button>
                 </div>
 
-                <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.88rem', marginBottom: '1rem' }}>
-                    Upload a corrected spreadsheet (either your exported Batch CSV with <code>cert_code</code>, or your fixed Google Form sheet matched by Email). Only changed rows will be updated and flagged for partial reissue—leaving unchanged certificates untouched.
+                <p style={{ color: ADMIN_TOKENS.textMuted, fontSize: '0.88rem', lineHeight: 1.5, marginBottom: '1rem' }}>
+                    Upload a corrected spreadsheet (either your exported Batch CSV with <code>cert_code</code>, or your fixed Google Form sheet matched by Email). Only changed rows will be updated and flagged for partial reissue.
                 </p>
 
                 <label style={goldBtnStyle}>
@@ -206,7 +212,13 @@ export default function BulkDiffReissueModal({
                 </label>
 
                 {headers.length > 0 && (
-                    <div style={{ marginTop: '1rem', padding: '0.9rem', background: 'rgba(255,255,255,0.04)', borderRadius: '10px' }}>
+                    <div style={{
+                        marginTop: '1rem',
+                        padding: '0.9rem',
+                        background: ADMIN_TOKENS.surfaceAlt,
+                        border: `1px solid ${ADMIN_TOKENS.border}`,
+                        borderRadius: ADMIN_TOKENS.radiusControl,
+                    }}>
                         <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.7rem', fontSize: '0.84rem' }}>
                             <label><input type="radio" checked={nameMode === 'single'} onChange={() => setNameMode('single')} /> Single Name Col</label>
                             <label><input type="radio" checked={nameMode === 'split'} onChange={() => setNameMode('split')} /> First + Middle + Last</label>
@@ -230,22 +242,29 @@ export default function BulkDiffReissueModal({
 
                 {rawRows.length > 0 && (
                     <div style={{ marginTop: '1rem' }}>
-                        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-                            <span style={{ padding: '0.35rem 0.75rem', borderRadius: '999px', background: 'rgba(251,191,36,0.2)', color: '#fbbf24', fontSize: '0.82rem', fontWeight: 700 }}>
-                                {diff.modified.length} Modified (will reissue)
+                        <div style={{ display: 'flex', gap: '0.9rem', flexWrap: 'wrap', marginBottom: '0.75rem', fontSize: '0.84rem', fontVariantNumeric: 'tabular-nums' }}>
+                            <span style={{ color: ADMIN_TOKENS.warning, fontWeight: 600 }}>
+                                {diff.modified.length} modified (will reissue)
                             </span>
-                            <span style={{ padding: '0.35rem 0.75rem', borderRadius: '999px', background: 'rgba(34,197,94,0.16)', color: '#86efac', fontSize: '0.82rem', fontWeight: 600 }}>
-                                {diff.unchangedCount} Unchanged (untouched)
+                            <span style={{ color: ADMIN_TOKENS.textMuted }}>
+                                · {diff.unchangedCount} unchanged
                             </span>
                             {diff.unmatchedRows.length > 0 && (
-                                <span style={{ padding: '0.35rem 0.75rem', borderRadius: '999px', background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.75)', fontSize: '0.82rem' }}>
-                                    {diff.unmatchedRows.length} Unmatched
+                                <span style={{ color: ADMIN_TOKENS.textDim }}>
+                                    · {diff.unmatchedRows.length} unmatched
                                 </span>
                             )}
                         </div>
 
                         {diff.modified.length > 0 ? (
-                            <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '10px', padding: '0.5rem' }}>
+                            <div style={{
+                                maxHeight: '260px',
+                                overflowY: 'auto',
+                                border: `1px solid ${ADMIN_TOKENS.border}`,
+                                borderRadius: ADMIN_TOKENS.radiusControl,
+                                background: ADMIN_TOKENS.surfaceInput,
+                                padding: '0.5rem',
+                            }}>
                                 {diff.modified.map((m) => (
                                     <div key={m.id} style={{
                                         display: 'flex',
@@ -253,22 +272,22 @@ export default function BulkDiffReissueModal({
                                         alignItems: 'center',
                                         gap: '0.6rem',
                                         padding: '0.45rem 0.5rem',
-                                        borderBottom: '1px solid rgba(255,255,255,0.06)',
+                                        borderBottom: `1px solid ${ADMIN_TOKENS.border}`,
                                         fontSize: '0.83rem',
                                     }}>
-                                        <code style={{ color: '#93c5fd' }}>{m.cert_code}</code>
-                                        <span style={{ color: '#fca5a5', textDecoration: 'line-through' }}>
+                                        <code style={{ color: ADMIN_TOKENS.info }}>{m.cert_code}</code>
+                                        <span style={{ color: ADMIN_TOKENS.danger, textDecoration: 'line-through' }}>
                                             {m.before.recipient_name} ({m.before.position})
                                         </span>
-                                        <ArrowRight size={14} color="#fbbf24" />
-                                        <span style={{ color: '#86efac', fontWeight: 600 }}>
+                                        <ArrowRight size={14} color={ADMIN_TOKENS.accent} />
+                                        <span style={{ color: ADMIN_TOKENS.success, fontWeight: 600 }}>
                                             {m.after.recipient_name} ({m.after.position})
                                         </span>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <div style={{ padding: '1rem', color: 'rgba(255,255,255,0.65)', fontSize: '0.88rem' }}>
+                            <div style={{ padding: '1rem', color: ADMIN_TOKENS.textMuted, fontSize: '0.88rem' }}>
                                 No differences detected against existing certificates.
                             </div>
                         )}
@@ -281,7 +300,11 @@ export default function BulkDiffReissueModal({
                         type="button"
                         onClick={handleApply}
                         disabled={applying || diff.modified.length === 0}
-                        style={goldBtnStyle}
+                        style={{
+                            ...goldBtnStyle,
+                            opacity: applying || diff.modified.length === 0 ? 0.55 : 1,
+                            cursor: applying || diff.modified.length === 0 ? 'not-allowed' : 'pointer',
+                        }}
                     >
                         <CheckCircle2 size={16} />
                         {applying ? 'Applying...' : `Apply ${diff.modified.length} Corrections & Flag Reissue`}
@@ -295,19 +318,11 @@ export default function BulkDiffReissueModal({
 function SelectBox({ label, value, options, onChange }) {
     return (
         <div>
-            <label style={{ display: 'block', fontSize: '0.74rem', color: 'rgba(255,255,255,0.65)', marginBottom: '0.2rem' }}>{label}</label>
+            <label style={{ display: 'block', fontSize: '0.76rem', color: ADMIN_TOKENS.textMuted, marginBottom: '0.2rem' }}>{label}</label>
             <select
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                style={{
-                    width: '100%',
-                    background: 'rgba(15, 23, 42, 0.8)',
-                    border: '1px solid rgba(255,255,255,0.16)',
-                    borderRadius: '7px',
-                    color: '#fff',
-                    padding: '0.4rem',
-                    fontSize: '0.82rem',
-                }}
+                style={{ ...adminInputStyle, padding: '0.4rem', fontSize: '0.82rem' }}
             >
                 <option value="">-- None --</option>
                 {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -316,41 +331,6 @@ function SelectBox({ label, value, options, onChange }) {
     );
 }
 
-const closeBtnStyle = {
-    width: 34,
-    height: 34,
-    borderRadius: '8px',
-    border: '1px solid rgba(255,255,255,0.15)',
-    background: 'rgba(255,255,255,0.08)',
-    color: '#fff',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-};
-const goldBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.58rem 1.05rem',
-    borderRadius: '9px',
-    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-    color: '#0f172a',
-    fontWeight: 700,
-    fontSize: '0.86rem',
-    cursor: 'pointer',
-    border: 'none',
-};
-const secondaryBtnStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.45rem',
-    padding: '0.55rem 1rem',
-    borderRadius: '9px',
-    background: 'rgba(255,255,255,0.08)',
-    border: '1px solid rgba(255,255,255,0.16)',
-    color: '#fff',
-    fontWeight: 600,
-    fontSize: '0.86rem',
-    cursor: 'pointer',
-};
+const closeBtnStyle = adminIconBtnStyle;
+const goldBtnStyle = adminPrimaryBtnStyle;
+const secondaryBtnStyle = adminSecondaryBtnStyle;
