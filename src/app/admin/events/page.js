@@ -6,6 +6,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 function EventsManagementContent() {
     const folders = [
         { name: 'Create/Manage Events', href: '/admin/events/events' },
+        { name: 'Certificate Generator', href: '/admin/certificates' },
     ];
 
     return (

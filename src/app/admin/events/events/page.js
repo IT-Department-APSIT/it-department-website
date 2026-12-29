@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Plus, Trash2, Edit2, ArrowLeft, X, Upload, Calendar, MapPin, Image as ImageIcon } from 'lucide-react';
+import { Plus, Trash2, Edit2, ArrowLeft, X, Upload, Calendar, MapPin, Image as ImageIcon, Award } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 
 export default function AdminEventsManagePage() {
@@ -947,6 +947,26 @@ export default function AdminEventsManagePage() {
                                         >
                                             <Trash2 size={14} /> Delete
                                         </button>
+                                        <Link
+                                            href={`/admin/certificates/new?eventId=${event.id}`}
+                                            style={{
+                                                flex: 1,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                gap: '0.4rem',
+                                                padding: '0.5rem',
+                                                background: 'rgba(251, 191, 36, 0.16)',
+                                                border: '1px solid rgba(251, 191, 36, 0.6)',
+                                                borderRadius: '6px',
+                                                color: '#fbbf24',
+                                                textDecoration: 'none',
+                                                fontSize: '0.875rem'
+                                            }}
+                                            title="Generate certificates for this event"
+                                        >
+                                            <Award size={14} /> Certs
+                                        </Link>
                                     </div>
                                 </div>
                             </div>

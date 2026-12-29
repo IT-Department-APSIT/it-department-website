@@ -10,6 +10,7 @@ function AdminDashboardContent() {
     const folders = [
         { name: 'Home', href: '/admin/home' },
         { name: 'Events', href: '/admin/events' },
+        { name: 'Certificates', href: '/admin/certificates' },
         { name: 'About', href: '/admin/about' },
         { name: 'ITSA', href: '/admin/itsa' },
     ];
