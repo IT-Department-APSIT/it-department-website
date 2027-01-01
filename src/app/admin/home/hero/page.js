@@ -4,6 +4,14 @@ import Link from 'next/link';
 import { Upload, Trash2, GripVertical, Save, ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import { Reorder } from 'framer-motion';
 import { supabase } from '@/lib/supabaseClient';
+import {
+    ADMIN_TOKENS,
+    adminCardStyle,
+    adminPrimaryBtnStyle,
+    adminSecondaryBtnStyle,
+    adminDangerBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 export default function AdminHeroPage() {
     const [images, setImages] = useState([]);
@@ -145,75 +153,61 @@ export default function AdminHeroPage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-            padding: '2rem'
+            background: ADMIN_TOKENS.bg,
+            color: ADMIN_TOKENS.text,
+            padding: '2rem',
         }}>
             <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-                {/* Header */}
-                <div style={{ marginBottom: '2rem' }}>
+                <div style={{ marginBottom: '1.75rem' }}>
                     <Link
                         href="/admin/home"
                         style={{
-                            color: '#fbbf24',
+                            color: ADMIN_TOKENS.accent,
                             textDecoration: 'none',
-                            fontSize: '1rem',
+                            fontSize: '0.9rem',
+                            fontWeight: 500,
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.5rem',
-                            marginBottom: '1rem'
+                            gap: '0.45rem',
+                            marginBottom: '0.85rem',
                         }}
                     >
-                        <ArrowLeft size={18} /> Back to Home Management
+                        <ArrowLeft size={16} /> Back to Home Management
                     </Link>
-                    <h1 style={{
-                        fontSize: '2rem',
-                        fontWeight: '700',
-                        color: '#fff',
-                        margin: 0
-                    }}>
+                    <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>
                         Hero Images
                     </h1>
-                    <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '0.5rem' }}>
+                    <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.35rem', fontSize: '0.92rem' }}>
                         Manage homepage hero carousel images. Drag to reorder.
                     </p>
                 </div>
 
-                {/* Message */}
                 {message.text && (
                     <div style={{
-                        padding: '1rem',
-                        borderRadius: '8px',
-                        marginBottom: '1.5rem',
-                        background: message.type === 'error'
-                            ? 'rgba(239, 68, 68, 0.2)'
-                            : 'rgba(34, 197, 94, 0.2)',
-                        border: `1px solid ${message.type === 'error' ? '#ef4444' : '#22c55e'}`,
-                        color: message.type === 'error' ? '#fca5a5' : '#86efac'
+                        ...adminStatusBannerStyle(message.type === 'error' ? 'error' : 'success'),
+                        marginBottom: '1.25rem',
                     }}>
-                        {message.text}
+                        <span>
+                            <strong style={{ color: message.type === 'error' ? ADMIN_TOKENS.danger : ADMIN_TOKENS.success }}>
+                                {message.type === 'error' ? 'Error:' : 'Done:'}
+                            </strong>{' '}
+                            {message.text}
+                        </span>
                     </div>
                 )}
 
-                {/* Actions */}
                 <div style={{
                     display: 'flex',
-                    gap: '1rem',
-                    marginBottom: '2rem',
-                    flexWrap: 'wrap'
+                    gap: '0.75rem',
+                    marginBottom: '1.75rem',
+                    flexWrap: 'wrap',
                 }}>
                     <label style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.75rem 1.5rem',
-                        background: '#fbbf24',
-                        color: '#1a1a2e',
-                        borderRadius: '8px',
-                        fontWeight: '600',
+                        ...adminPrimaryBtnStyle,
                         cursor: uploading ? 'not-allowed' : 'pointer',
-                        opacity: uploading ? 0.7 : 1
+                        opacity: uploading ? 0.65 : 1,
                     }}>
-                        <Upload size={18} />
+                        <Upload size={16} />
                         {uploading ? 'Uploading...' : 'Upload Image'}
                         <input
                             type="file"
@@ -229,45 +223,32 @@ export default function AdminHeroPage() {
                             onClick={handleSaveOrder}
                             disabled={saving}
                             style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                padding: '0.75rem 1.5rem',
-                                background: 'rgba(34, 197, 94, 0.2)',
-                                color: '#22c55e',
-                                border: '1px solid #22c55e',
-                                borderRadius: '8px',
-                                fontWeight: '600',
+                                ...adminSecondaryBtnStyle,
+                                color: ADMIN_TOKENS.success,
                                 cursor: saving ? 'not-allowed' : 'pointer',
-                                opacity: saving ? 0.7 : 1
+                                opacity: saving ? 0.65 : 1,
                             }}
                         >
-                            <Save size={18} />
+                            <Save size={16} />
                             {saving ? 'Saving...' : 'Save Order'}
                         </button>
                     )}
                 </div>
 
-                {/* Image Grid */}
                 {loading ? (
-                    <div style={{
-                        color: 'rgba(255,255,255,0.6)',
-                        textAlign: 'center',
-                        padding: '4rem'
-                    }}>
+                    <div style={{ color: ADMIN_TOKENS.textMuted, textAlign: 'center', padding: '3.5rem' }}>
                         Loading images...
                     </div>
                 ) : images.length === 0 ? (
                     <div style={{
+                        ...adminCardStyle,
                         textAlign: 'center',
-                        padding: '4rem',
-                        background: 'rgba(255,255,255,0.05)',
-                        borderRadius: '16px',
-                        border: '2px dashed rgba(255,255,255,0.2)'
+                        padding: '3.5rem',
+                        borderStyle: 'dashed',
                     }}>
-                        <ImageIcon size={64} color="rgba(255,255,255,0.3)" />
-                        <p style={{ color: 'rgba(255,255,255,0.6)', marginTop: '1rem' }}>
-                            No hero images yet. Upload your first image!
+                        <ImageIcon size={36} color={ADMIN_TOKENS.textDim} />
+                        <p style={{ color: ADMIN_TOKENS.textMuted, marginTop: '0.75rem', marginBottom: 0 }}>
+                            No hero images yet. Upload your first image.
                         </p>
                     </div>
                 ) : (
@@ -281,7 +262,7 @@ export default function AdminHeroPage() {
                             margin: 0,
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: '1rem'
+                            gap: '0.85rem',
                         }}
                     >
                         {images.map((image) => (
@@ -289,77 +270,48 @@ export default function AdminHeroPage() {
                                 key={image.id}
                                 value={image}
                                 style={{
+                                    ...adminCardStyle,
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: '1rem',
-                                    padding: '1rem',
-                                    background: 'rgba(255,255,255,0.05)',
-                                    borderRadius: '12px',
-                                    border: '1px solid rgba(255,255,255,0.1)',
-                                    cursor: 'grab'
+                                    padding: '0.85rem 1rem',
+                                    cursor: 'grab',
                                 }}
                                 whileDrag={{
-                                    scale: 1.02,
-                                    boxShadow: '0 10px 40px rgba(0,0,0,0.4)',
-                                    cursor: 'grabbing'
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+                                    cursor: 'grabbing',
                                 }}
                             >
-                                <GripVertical
-                                    size={24}
-                                    color="rgba(255,255,255,0.4)"
-                                    style={{ flexShrink: 0 }}
-                                />
+                                <GripVertical size={20} color={ADMIN_TOKENS.textDim} style={{ flexShrink: 0 }} />
                                 <div style={{
-                                    width: '200px',
-                                    height: '120px',
-                                    borderRadius: '8px',
+                                    width: '180px',
+                                    height: '108px',
+                                    borderRadius: ADMIN_TOKENS.radiusControl,
                                     overflow: 'hidden',
                                     flexShrink: 0,
-                                    background: 'rgba(0,0,0,0.3)'
+                                    background: ADMIN_TOKENS.surfaceInput,
+                                    border: `1px solid ${ADMIN_TOKENS.border}`,
                                 }}>
                                     <img
                                         src={image.image_url}
                                         alt={image.alt_text || 'Hero image'}
-                                        style={{
-                                            width: '100%',
-                                            height: '100%',
-                                            objectFit: 'cover'
-                                        }}
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                                     />
                                 </div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
-                                    <p style={{
-                                        color: '#fff',
-                                        margin: 0,
-                                        fontSize: '0.9rem',
-                                        wordBreak: 'break-all'
-                                    }}>
+                                    <p style={{ margin: 0, fontSize: '0.9rem', wordBreak: 'break-all', fontWeight: 500 }}>
                                         {image.alt_text || 'No description'}
                                     </p>
-                                    <p style={{
-                                        color: 'rgba(255,255,255,0.4)',
-                                        margin: '0.25rem 0 0',
-                                        fontSize: '0.75rem'
-                                    }}>
+                                    <p style={{ color: ADMIN_TOKENS.textDim, margin: '0.25rem 0 0', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums' }}>
                                         Order: {image.display_order}
                                     </p>
                                 </div>
                                 <button
                                     onClick={() => handleDelete(image)}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        width: '40px',
-                                        height: '40px',
-                                        background: 'rgba(239, 68, 68, 0.2)',
-                                        border: '1px solid #ef4444',
-                                        borderRadius: '8px',
-                                        cursor: 'pointer',
-                                        flexShrink: 0
-                                    }}
+                                    style={{ ...adminDangerBtnStyle, padding: '0.5rem 0.65rem', flexShrink: 0 }}
+                                    title="Delete image"
                                 >
-                                    <Trash2 size={18} color="#ef4444" />
+                                    <Trash2 size={16} />
                                 </button>
                             </Reorder.Item>
                         ))}

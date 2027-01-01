@@ -3,6 +3,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Mail, Lock, Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
+import {
+    ADMIN_TOKENS,
+    adminInputStyle,
+    adminPrimaryBtnStyle,
+    adminStatusBannerStyle,
+} from '@/components/admin/adminTheme';
 
 export default function AdminLoginPage() {
     const [email, setEmail] = useState('');
@@ -19,7 +25,7 @@ export default function AdminLoginPage() {
         setError('');
 
         try {
-            const { data, error: signInError } = await supabase.auth.signInWithPassword({
+            const { error: signInError } = await supabase.auth.signInWithPassword({
                 email,
                 password,
             });
@@ -30,10 +36,9 @@ export default function AdminLoginPage() {
                 return;
             }
 
-            // User authenticated successfully - they are an admin
             router.push('/admin');
             router.refresh();
-        } catch (err) {
+        } catch {
             setError('An unexpected error occurred. Please try again.');
             setLoading(false);
         }
@@ -42,144 +47,69 @@ export default function AdminLoginPage() {
     return (
         <div style={{
             minHeight: '100vh',
-            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+            background: ADMIN_TOKENS.bg,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '2rem'
+            padding: '2rem',
+            color: ADMIN_TOKENS.text,
         }}>
             <div style={{
                 width: '100%',
-                maxWidth: '420px',
-                background: 'rgba(255, 255, 255, 0.05)',
-                backdropFilter: 'blur(10px)',
-                borderRadius: '24px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                padding: '3rem 2.5rem',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+                maxWidth: '400px',
+                background: ADMIN_TOKENS.surface,
+                borderRadius: ADMIN_TOKENS.radiusCard,
+                border: `1px solid ${ADMIN_TOKENS.border}`,
+                padding: '2.25rem 2rem',
             }}>
-                {/* Header */}
-                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-                    <div style={{
-                        width: '70px',
-                        height: '70px',
-                        background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                        borderRadius: '16px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        margin: '0 auto 1.5rem',
-                        boxShadow: '0 10px 30px rgba(251, 191, 36, 0.3)'
-                    }}>
-                        <LogIn size={32} color="#1a1a2e" />
+                <div style={{ marginBottom: '1.75rem' }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: ADMIN_TOKENS.accent, marginBottom: '0.35rem' }}>
+                        IT Department, APSIT
                     </div>
-                    <h1 style={{
-                        fontSize: '1.75rem',
-                        fontWeight: '700',
-                        color: '#fff',
-                        marginBottom: '0.5rem'
-                    }}>
-                        Admin Login
+                    <h1 style={{ fontSize: '1.6rem', fontWeight: 700, margin: '0 0 0.35rem' }}>
+                        Admin sign in
                     </h1>
-                    <p style={{
-                        color: 'rgba(255, 255, 255, 0.6)',
-                        fontSize: '0.95rem'
-                    }}>
-                        Sign in to access the admin panel
+                    <p style={{ color: ADMIN_TOKENS.textMuted, fontSize: '0.9rem', margin: 0 }}>
+                        Sign in to manage website content and certificates.
                     </p>
                 </div>
 
-                {/* Error Message */}
                 {error && (
-                    <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.75rem',
-                        padding: '1rem',
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        borderRadius: '12px',
-                        marginBottom: '1.5rem'
-                    }}>
-                        <AlertCircle size={20} color="#ef4444" />
-                        <span style={{ color: '#fca5a5', fontSize: '0.9rem' }}>{error}</span>
+                    <div style={{ ...adminStatusBannerStyle('error'), marginBottom: '1.25rem' }}>
+                        <AlertCircle size={17} color={ADMIN_TOKENS.danger} style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span><strong style={{ color: ADMIN_TOKENS.danger }}>Error:</strong> {error}</span>
                     </div>
                 )}
 
-                {/* Login Form */}
                 <form onSubmit={handleLogin}>
-                    {/* Email Field */}
-                    <div style={{ marginBottom: '1.25rem' }}>
-                        <label style={{
-                            display: 'block',
-                            color: 'rgba(255, 255, 255, 0.8)',
-                            fontSize: '0.9rem',
-                            fontWeight: '500',
-                            marginBottom: '0.5rem'
-                        }}>
-                            Email Address
-                        </label>
+                    <div style={{ marginBottom: '1.1rem' }}>
+                        <label style={labelStyle}>Email address</label>
                         <div style={{ position: 'relative' }}>
                             <Mail
-                                size={18}
-                                color="rgba(255, 255, 255, 0.4)"
-                                style={{
-                                    position: 'absolute',
-                                    left: '1rem',
-                                    top: '50%',
-                                    transform: 'translateY(-50%)'
-                                }}
+                                size={16}
+                                color={ADMIN_TOKENS.textDim}
+                                style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }}
                             />
                             <input
                                 type="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                placeholder="admin@example.com"
+                                placeholder="admin@apsit.edu.in"
                                 required
-                                style={{
-                                    width: '100%',
-                                    padding: '0.875rem 1rem 0.875rem 2.75rem',
-                                    background: 'rgba(255, 255, 255, 0.05)',
-                                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                                    borderRadius: '12px',
-                                    color: '#fff',
-                                    fontSize: '0.95rem',
-                                    outline: 'none',
-                                    transition: 'all 0.2s ease'
-                                }}
-                                onFocus={(e) => {
-                                    e.target.style.borderColor = 'rgba(251, 191, 36, 0.5)';
-                                    e.target.style.boxShadow = '0 0 0 3px rgba(251, 191, 36, 0.1)';
-                                }}
-                                onBlur={(e) => {
-                                    e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                                    e.target.style.boxShadow = 'none';
-                                }}
+                                style={{ ...adminInputStyle, padding: '0.68rem 0.9rem 0.68rem 2.45rem' }}
+                                onFocus={(e) => { e.target.style.borderColor = ADMIN_TOKENS.accent; }}
+                                onBlur={(e) => { e.target.style.borderColor = ADMIN_TOKENS.borderStrong; }}
                             />
                         </div>
                     </div>
 
-                    {/* Password Field */}
-                    <div style={{ marginBottom: '2rem' }}>
-                        <label style={{
-                            display: 'block',
-                            color: 'rgba(255, 255, 255, 0.8)',
-                            fontSize: '0.9rem',
-                            fontWeight: '500',
-                            marginBottom: '0.5rem'
-                        }}>
-                            Password
-                        </label>
+                    <div style={{ marginBottom: '1.65rem' }}>
+                        <label style={labelStyle}>Password</label>
                         <div style={{ position: 'relative' }}>
                             <Lock
-                                size={18}
-                                color="rgba(255, 255, 255, 0.4)"
-                                style={{
-                                    position: 'absolute',
-                                    left: '1rem',
-                                    top: '50%',
-                                    transform: 'translateY(-50%)'
-                                }}
+                                size={16}
+                                color={ADMIN_TOKENS.textDim}
+                                style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }}
                             />
                             <input
                                 type={showPassword ? 'text' : 'password'}
@@ -187,88 +117,59 @@ export default function AdminLoginPage() {
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••"
                                 required
-                                style={{
-                                    width: '100%',
-                                    padding: '0.875rem 3rem 0.875rem 2.75rem',
-                                    background: 'rgba(255, 255, 255, 0.05)',
-                                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                                    borderRadius: '12px',
-                                    color: '#fff',
-                                    fontSize: '0.95rem',
-                                    outline: 'none',
-                                    transition: 'all 0.2s ease'
-                                }}
-                                onFocus={(e) => {
-                                    e.target.style.borderColor = 'rgba(251, 191, 36, 0.5)';
-                                    e.target.style.boxShadow = '0 0 0 3px rgba(251, 191, 36, 0.1)';
-                                }}
-                                onBlur={(e) => {
-                                    e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                                    e.target.style.boxShadow = 'none';
-                                }}
+                                style={{ ...adminInputStyle, padding: '0.68rem 2.65rem 0.68rem 2.45rem' }}
+                                onFocus={(e) => { e.target.style.borderColor = ADMIN_TOKENS.accent; }}
+                                onBlur={(e) => { e.target.style.borderColor = ADMIN_TOKENS.borderStrong; }}
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
                                 style={{
                                     position: 'absolute',
-                                    right: '1rem',
+                                    right: '0.75rem',
                                     top: '50%',
                                     transform: 'translateY(-50%)',
                                     background: 'none',
                                     border: 'none',
                                     cursor: 'pointer',
-                                    padding: '0.25rem'
+                                    padding: '0.2rem',
+                                    color: ADMIN_TOKENS.textDim,
                                 }}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
                             >
-                                {showPassword ? (
-                                    <EyeOff size={18} color="rgba(255, 255, 255, 0.4)" />
-                                ) : (
-                                    <Eye size={18} color="rgba(255, 255, 255, 0.4)" />
-                                )}
+                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                         </div>
                     </div>
 
-                    {/* Submit Button */}
                     <button
                         type="submit"
                         disabled={loading}
                         style={{
+                            ...adminPrimaryBtnStyle,
                             width: '100%',
-                            padding: '1rem',
-                            background: loading
-                                ? 'rgba(251, 191, 36, 0.5)'
-                                : 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                            border: 'none',
-                            borderRadius: '12px',
-                            color: '#1a1a2e',
-                            fontSize: '1rem',
-                            fontWeight: '600',
+                            padding: '0.75rem 1rem',
+                            fontSize: '0.94rem',
+                            opacity: loading ? 0.65 : 1,
                             cursor: loading ? 'not-allowed' : 'pointer',
-                            transition: 'all 0.2s ease',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.5rem'
                         }}
                     >
                         {loading ? (
                             <>
                                 <div style={{
-                                    width: '20px',
-                                    height: '20px',
-                                    border: '2px solid rgba(26, 26, 46, 0.3)',
-                                    borderTopColor: '#1a1a2e',
+                                    width: '17px',
+                                    height: '17px',
+                                    border: '2px solid rgba(15, 23, 42, 0.28)',
+                                    borderTopColor: ADMIN_TOKENS.accentText,
                                     borderRadius: '50%',
-                                    animation: 'spin 0.8s linear infinite'
+                                    animation: 'spin 0.8s linear infinite',
                                 }} />
                                 Signing in...
                             </>
                         ) : (
                             <>
-                                <LogIn size={20} />
-                                Sign In
+                                <LogIn size={17} />
+                                Sign in
                             </>
                         )}
                     </button>
@@ -283,3 +184,11 @@ export default function AdminLoginPage() {
         </div>
     );
 }
+
+const labelStyle = {
+    display: 'block',
+    color: ADMIN_TOKENS.textMuted,
+    fontSize: '0.84rem',
+    fontWeight: 500,
+    marginBottom: '0.4rem',
+};

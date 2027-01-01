@@ -3,13 +3,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { 
-    User, 
-    LogOut, 
-    ChevronDown, 
-    Users, 
-    Shield
-} from 'lucide-react';
+import { User, LogOut, ChevronDown, Users, Shield } from 'lucide-react';
+import { ADMIN_TOKENS } from '@/components/admin/adminTheme';
 
 export default function AdminHeader() {
     const { user, signOut, loading } = useAuth();
@@ -17,7 +12,6 @@ export default function AdminHeader() {
     const dropdownRef = useRef(null);
     const router = useRouter();
 
-    // Close dropdown when clicking outside
     useEffect(() => {
         function handleClickOutside(event) {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -38,238 +32,187 @@ export default function AdminHeader() {
     if (loading) {
         return (
             <header style={{
-                background: 'rgba(0, 0, 0, 0.3)',
-                backdropFilter: 'blur(10px)',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                padding: '1rem 2rem',
+                background: ADMIN_TOKENS.surface,
+                borderBottom: `1px solid ${ADMIN_TOKENS.border}`,
+                padding: '0.85rem 2rem',
                 display: 'flex',
                 justifyContent: 'space-between',
-                alignItems: 'center'
+                alignItems: 'center',
             }}>
-                <div style={{ width: '150px', height: '24px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }} />
-                <div style={{ width: '40px', height: '40px', background: 'rgba(255,255,255,0.1)', borderRadius: '50%' }} />
+                <div style={{ width: '140px', height: '22px', background: ADMIN_TOKENS.surfaceAlt, borderRadius: '4px' }} />
+                <div style={{ width: '120px', height: '34px', background: ADMIN_TOKENS.surfaceAlt, borderRadius: ADMIN_TOKENS.radiusControl }} />
             </header>
         );
     }
 
     return (
         <header style={{
-            background: 'rgba(0, 0, 0, 0.3)',
-            backdropFilter: 'blur(10px)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+            background: ADMIN_TOKENS.surface,
+            borderTop: `3px solid ${ADMIN_TOKENS.accent}`,
+            borderBottom: `1px solid ${ADMIN_TOKENS.borderStrong}`,
             padding: '0.75rem 2rem',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             position: 'sticky',
             top: 0,
-            zIndex: 100
+            zIndex: 100,
         }}>
-            {/* Left side - Logo/Title */}
-            <Link 
+            <Link
                 href="/admin"
                 style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '0.75rem',
-                    textDecoration: 'none'
+                    gap: '0.6rem',
+                    textDecoration: 'none',
+                    color: ADMIN_TOKENS.text,
                 }}
             >
-                <div style={{
-                    width: '40px',
-                    height: '40px',
-                    background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                    borderRadius: '10px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                }}>
-                    <Shield size={22} color="#1a1a2e" />
-                </div>
-                <span style={{
-                    color: '#fff',
-                    fontSize: '1.25rem',
-                    fontWeight: '600'
-                }}>
-                    Admin Panel
+                <Shield size={20} color={ADMIN_TOKENS.accentHighlight} />
+                <span style={{ fontSize: '1.05rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
+                    IT Department <span style={{ color: ADMIN_TOKENS.accent }}>Admin</span>
                 </span>
             </Link>
 
-            {/* Right side - Profile */}
             <div style={{ position: 'relative' }} ref={dropdownRef}>
                 <button
+                    type="button"
                     onClick={() => setDropdownOpen(!dropdownOpen)}
                     style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '0.75rem',
-                        padding: '0.5rem 1rem',
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '12px',
+                        gap: '0.6rem',
+                        padding: '0.45rem 0.85rem',
+                        background: ADMIN_TOKENS.surfaceAlt,
+                        border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                        borderRadius: ADMIN_TOKENS.radiusControl,
+                        color: ADMIN_TOKENS.text,
                         cursor: 'pointer',
-                        transition: 'all 0.2s ease'
+                        transition: 'border-color 150ms ease, background-color 150ms ease',
                     }}
                     onMouseOver={(e) => {
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
+                        e.currentTarget.style.borderColor = ADMIN_TOKENS.accent;
                     }}
                     onMouseOut={(e) => {
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                        e.currentTarget.style.borderColor = ADMIN_TOKENS.borderStrong;
                     }}
                 >
-                    {/* Avatar */}
-                    <div style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #fbbf24, #f59e0b)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
+                    <User size={16} color={ADMIN_TOKENS.textMuted} />
+                    <span style={{
+                        fontSize: '0.875rem',
+                        fontWeight: 500,
+                        maxWidth: '180px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
                     }}>
-                        <User size={18} color="#1a1a2e" />
-                    </div>
-
-                    {/* Email */}
-                    <div style={{ textAlign: 'left' }}>
-                        <div style={{
-                            color: '#fff',
-                            fontSize: '0.9rem',
-                            fontWeight: '500',
-                            maxWidth: '180px',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap'
-                        }}>
-                            {user?.email || 'Admin'}
-                        </div>
-                    </div>
-
-                    <ChevronDown 
-                        size={16} 
-                        color="rgba(255, 255, 255, 0.5)"
+                        {user?.email || 'Admin'}
+                    </span>
+                    <ChevronDown
+                        size={15}
+                        color={ADMIN_TOKENS.textMuted}
                         style={{
-                            transition: 'transform 0.2s ease',
-                            transform: dropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)'
+                            transition: 'transform 150ms ease',
+                            transform: dropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                         }}
                     />
                 </button>
 
-                {/* Dropdown Menu */}
                 {dropdownOpen && (
                     <div style={{
                         position: 'absolute',
-                        top: 'calc(100% + 0.5rem)',
+                        top: 'calc(100% + 0.45rem)',
                         right: 0,
-                        width: '240px',
-                        background: 'rgba(26, 26, 46, 0.98)',
-                        backdropFilter: 'blur(10px)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '12px',
-                        boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
+                        width: '235px',
+                        background: ADMIN_TOKENS.surface,
+                        border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
+                        borderRadius: ADMIN_TOKENS.radiusCard,
+                        boxShadow: '0 6px 16px rgba(15, 23, 42, 0.1)',
                         overflow: 'hidden',
-                        animation: 'fadeIn 0.2s ease'
                     }}>
-                        {/* User Info */}
                         <div style={{
-                            padding: '1rem',
-                            borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
+                            padding: '0.85rem 1rem',
+                            borderBottom: `1px solid ${ADMIN_TOKENS.border}`,
                         }}>
                             <div style={{
-                                color: 'rgba(255, 255, 255, 0.5)',
-                                fontSize: '0.75rem',
-                                marginBottom: '0.25rem',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px'
+                                color: ADMIN_TOKENS.textMuted,
+                                fontSize: '0.78rem',
+                                marginBottom: '0.2rem',
                             }}>
                                 Signed in as
                             </div>
                             <div style={{
-                                color: '#fff',
-                                fontSize: '0.9rem',
-                                fontWeight: '500',
-                                wordBreak: 'break-all'
+                                color: ADMIN_TOKENS.text,
+                                fontSize: '0.88rem',
+                                fontWeight: 500,
+                                wordBreak: 'break-all',
                             }}>
                                 {user?.email}
                             </div>
                         </div>
 
-                        {/* Menu Items */}
-                        <div style={{ padding: '0.5rem' }}>
+                        <div style={{ padding: '0.4rem' }}>
                             <Link
                                 href="/admin/manage-admins"
                                 onClick={() => setDropdownOpen(false)}
                                 style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '0.75rem',
-                                    padding: '0.75rem 1rem',
-                                    color: 'rgba(255, 255, 255, 0.8)',
+                                    gap: '0.65rem',
+                                    padding: '0.6rem 0.75rem',
+                                    color: ADMIN_TOKENS.text,
                                     textDecoration: 'none',
-                                    borderRadius: '8px',
-                                    transition: 'all 0.2s ease'
+                                    borderRadius: ADMIN_TOKENS.radiusControl,
+                                    fontSize: '0.88rem',
+                                    transition: 'background-color 150ms ease',
                                 }}
                                 onMouseOver={(e) => {
-                                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                                    e.currentTarget.style.color = '#fff';
+                                    e.currentTarget.style.background = ADMIN_TOKENS.surfaceAlt;
                                 }}
                                 onMouseOut={(e) => {
                                     e.currentTarget.style.background = 'transparent';
-                                    e.currentTarget.style.color = 'rgba(255, 255, 255, 0.8)';
                                 }}
                             >
-                                <Users size={18} />
+                                <Users size={16} color={ADMIN_TOKENS.textMuted} />
                                 Manage Admins
                             </Link>
                         </div>
 
-                        {/* Sign Out */}
                         <div style={{
-                            padding: '0.5rem',
-                            borderTop: '1px solid rgba(255, 255, 255, 0.1)'
+                            padding: '0.4rem',
+                            borderTop: `1px solid ${ADMIN_TOKENS.border}`,
                         }}>
                             <button
+                                type="button"
                                 onClick={handleSignOut}
                                 style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '0.75rem',
+                                    gap: '0.65rem',
                                     width: '100%',
-                                    padding: '0.75rem 1rem',
+                                    padding: '0.6rem 0.75rem',
                                     background: 'transparent',
                                     border: 'none',
-                                    color: '#ef4444',
+                                    color: ADMIN_TOKENS.danger,
                                     cursor: 'pointer',
-                                    borderRadius: '8px',
-                                    fontSize: '0.9rem',
-                                    transition: 'all 0.2s ease'
+                                    borderRadius: ADMIN_TOKENS.radiusControl,
+                                    fontSize: '0.88rem',
+                                    fontWeight: 500,
+                                    transition: 'background-color 150ms ease',
                                 }}
                                 onMouseOver={(e) => {
-                                    e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)';
+                                    e.currentTarget.style.background = ADMIN_TOKENS.surfaceAlt;
                                 }}
                                 onMouseOut={(e) => {
                                     e.currentTarget.style.background = 'transparent';
                                 }}
                             >
-                                <LogOut size={18} />
+                                <LogOut size={16} />
                                 Sign Out
                             </button>
                         </div>
                     </div>
                 )}
-
-                <style jsx>{`
-                    @keyframes fadeIn {
-                        from {
-                            opacity: 0;
-                            transform: translateY(-10px);
-                        }
-                        to {
-                            opacity: 1;
-                            transform: translateY(0);
-                        }
-                    }
-                `}</style>
             </div>
         </header>
     );

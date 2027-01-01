@@ -1,17 +1,44 @@
 "use client";
 import Link from 'next/link';
-import { Folder } from 'lucide-react';
+import { Home, Calendar, Award, Info, Users, ArrowRight } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { useAuth } from '@/context/AuthContext';
+import { ADMIN_TOKENS } from '@/components/admin/adminTheme';
 
 function AdminDashboardContent() {
     const { admin, loading } = useAuth();
 
-    const folders = [
-        { name: 'Home', href: '/admin/home' },
-        { name: 'Events', href: '/admin/events' },
-        { name: 'About', href: '/admin/about' },
-        { name: 'ITSA', href: '/admin/itsa' },
+    const sections = [
+        {
+            name: 'Home',
+            description: 'Manage homepage hero slides, Hall of Fame spotlights, department software showcase, testimonials, and media gallery.',
+            href: '/admin/home',
+            Icon: Home,
+        },
+        {
+            name: 'Events',
+            description: 'Create and edit department event listings, posters, venues, registration links, and event media galleries.',
+            href: '/admin/events',
+            Icon: Calendar,
+        },
+        {
+            name: 'Certificates',
+            description: 'Design Canva certificate layouts, import student lists, run preflight checks, export ZIPs, email, and reissue.',
+            href: '/admin/certificates',
+            Icon: Award,
+        },
+        {
+            name: 'About',
+            description: 'Update IT Department overview details and manage faculty profile listings.',
+            href: '/admin/about',
+            Icon: Info,
+        },
+        {
+            name: 'ITSA',
+            description: 'Manage Information Technology Students Association content and updates.',
+            href: '/admin/itsa',
+            Icon: Users,
+        },
     ];
 
     if (loading) {
@@ -20,15 +47,15 @@ function AdminDashboardContent() {
                 minHeight: 'calc(100vh - 70px)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
             }}>
                 <div style={{
-                    width: '40px',
-                    height: '40px',
-                    border: '3px solid rgba(255, 255, 255, 0.1)',
-                    borderTopColor: '#fbbf24',
+                    width: '32px',
+                    height: '32px',
+                    border: `3px solid ${ADMIN_TOKENS.border}`,
+                    borderTopColor: ADMIN_TOKENS.accent,
                     borderRadius: '50%',
-                    animation: 'spin 0.8s linear infinite'
+                    animation: 'spin 0.8s linear infinite',
                 }} />
                 <style jsx>{`
                     @keyframes spin {
@@ -40,77 +67,71 @@ function AdminDashboardContent() {
     }
 
     return (
-        <div style={{
-            padding: '3rem 2rem',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center'
-        }}>
-            <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-                <h1 style={{
-                    fontSize: '2rem',
-                    fontWeight: '700',
-                    color: '#fff',
-                    marginBottom: '0.5rem'
-                }}>
-                    Welcome back, {admin?.name || 'Admin'}!
+        <div style={{ padding: '2.75rem 2rem', maxWidth: '1200px', margin: '0 auto' }}>
+            <div style={{ marginBottom: '2rem' }}>
+                <h1 style={{ fontSize: '1.9rem', fontWeight: 700, margin: '0 0 0.4rem', color: ADMIN_TOKENS.text }}>
+                    {admin?.name ? `Dashboard — ${admin.name}` : 'Admin Dashboard'}
                 </h1>
-                <p style={{
-                    color: 'rgba(255, 255, 255, 0.5)',
-                    fontSize: '1rem'
-                }}>
-                    Select a section to manage
+                <p style={{ color: ADMIN_TOKENS.textMuted, fontSize: '0.96rem', margin: 0 }}>
+                    Select a section to manage website content or issue department certificates.
                 </p>
             </div>
 
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '2rem',
-                width: '100%',
-                maxWidth: '900px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
+                gap: '1.35rem',
             }}>
-                {folders.map((folder) => (
+                {sections.map(({ name, description, href, Icon }) => (
                     <Link
-                        key={folder.name}
-                        href={folder.href}
+                        key={name}
+                        href={href}
                         style={{
                             display: 'flex',
                             flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '2.5rem 2rem',
-                            background: 'rgba(255, 255, 255, 0.05)',
-                            borderRadius: '16px',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            justifyContent: 'space-between',
+                            minHeight: '175px',
+                            padding: '1.75rem',
+                            background: ADMIN_TOKENS.surface,
+                            borderRadius: ADMIN_TOKENS.radiusCard,
+                            border: `1px solid ${ADMIN_TOKENS.borderStrong}`,
                             textDecoration: 'none',
-                            transition: 'all 0.3s ease',
-                            cursor: 'pointer'
+                            color: ADMIN_TOKENS.text,
+                            transition: 'background-color 150ms ease, border-color 150ms ease',
                         }}
                         onMouseOver={(e) => {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-                            e.currentTarget.style.transform = 'translateY(-5px)';
-                            e.currentTarget.style.boxShadow = '0 10px 40px rgba(0, 0, 0, 0.3)';
+                            e.currentTarget.style.background = ADMIN_TOKENS.surfaceAlt;
+                            e.currentTarget.style.borderColor = ADMIN_TOKENS.accentHighlight;
                         }}
                         onMouseOut={(e) => {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                            e.currentTarget.style.transform = 'translateY(0)';
-                            e.currentTarget.style.boxShadow = 'none';
+                            e.currentTarget.style.background = ADMIN_TOKENS.surface;
+                            e.currentTarget.style.borderColor = ADMIN_TOKENS.borderStrong;
                         }}
                     >
-                        <Folder
-                            size={80}
-                            color="#fbbf24"
-                            fill="#fbbf24"
-                            style={{ marginBottom: '1rem' }}
-                        />
-                        <span style={{
-                            fontSize: '1.25rem',
-                            fontWeight: '600',
-                            color: '#fff'
+                        <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.65rem' }}>
+                                <Icon size={22} color={ADMIN_TOKENS.accentHighlight} />
+                                <span style={{ fontSize: '1.22rem', fontWeight: 700 }}>{name}</span>
+                            </div>
+                            <p style={{ margin: 0, fontSize: '0.92rem', color: ADMIN_TOKENS.textMuted, lineHeight: 1.55 }}>
+                                {description}
+                            </p>
+                        </div>
+
+                        <div style={{
+                            marginTop: '1.25rem',
+                            paddingTop: '0.85rem',
+                            borderTop: `1px solid ${ADMIN_TOKENS.border}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            fontSize: '0.86rem',
+                            fontWeight: 600,
+                            color: ADMIN_TOKENS.accent,
                         }}>
-                            {folder.name}
-                        </span>
+                            <span>Open {name}</span>
+                            <ArrowRight size={15} color={ADMIN_TOKENS.accentHighlight} />
+                        </div>
                     </Link>
                 ))}
             </div>

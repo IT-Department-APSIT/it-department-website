@@ -13,10 +13,14 @@
     "@supabase/supabase-js": "^2.93.3",
     "@vercel/analytics": "^2.0.1",
     "framer-motion": "^12.29.2",
+    "jszip": "^3.10.2",
     "lucide-react": "^0.563.0",
     "next": "^16.2.7",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "eslint": "^9",
